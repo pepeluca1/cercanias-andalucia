@@ -1,0 +1,121 @@
+{
+  "Meta": {
+    "title": "Transporte público en Andalucía: Cercanías y autobuses de los consorcios · Mapa y horarios",
+    "description": "Mapa del transporte público de Andalucía: Cercanías de Sevilla, Cádiz y Málaga con tiempo real de Renfe, y autobuses de los nueve consorcios metropolitanos con sus próximas salidas. Gratis y sin registro."
+  },
+  "Nav": {
+    "skip": "Saltar al contenido",
+    "home": "Inicio",
+    "transport": "Transporte",
+    "menu": "Menú",
+    "primary": "Navegación principal"
+  },
+  "Map": {
+    "loading": "Cargando mapa…",
+    "modes": "Núcleo de Cercanías",
+    "lines": "Líneas",
+    "allLines": "Todas",
+    "search": "Estación o línea",
+    "searchTitle": "Buscar",
+    "searchHint": "Escribe el nombre de una estación o de una línea (C1, C2…).",
+    "searchNoResults": "Nada con «{q}». Prueba con otro nombre.",
+    "searchStops": "Estaciones",
+    "searchLines": "Líneas",
+    "close": "Cerrar",
+    "locate": "Mi ubicación",
+    "locateDenied": "No se pudo obtener tu ubicación. Revisa los permisos del navegador.",
+    "tabMap": "Mapa",
+    "tabNearby": "Cerca de ti",
+    "alertsCount": "{count, plural, one {# aviso de Renfe} other {# avisos de Renfe}}",
+    "modeSwitch": "Tipo de transporte",
+    "modeTrain": "Cercanías",
+    "modeBus": "Autobús",
+    "clearLine": "Quitar línea",
+    "busHint": "{count} líneas de autobús en esta área. Busca una línea para ver su recorrido o toca una parada.",
+    "noTrain": "No hay Cercanías en esta zona",
+    "modeMetro": "Metro",
+    "modeEmt": "EMT Málaga"
+  },
+  "Stop": {
+    "nextDepartures": "Próximas salidas",
+    "loading": "Buscando salidas…",
+    "empty": "No hay más salidas previstas hoy en esta estación.",
+    "error": "No hemos podido cargar las salidas. Inténtalo de nuevo en unos segundos.",
+    "outOfRange": "El horario publicado llega hasta el {to}. Para esta fecha no hay datos.",
+    "scheduleBadge": "Horario oficial",
+    "scheduleNote": "Horas según el horario teórico de Renfe: no incluyen retrasos ni supresiones del día.",
+    "towards": "Hacia {dest}",
+    "inMinutes": "{count} min",
+    "now": "Ya",
+    "accessible": "Estación accesible",
+    "notAccessible": "Accesibilidad limitada",
+    "lines": "Líneas",
+    "realtimeBadge": "Tiempo real",
+    "realtimeNote": "Datos en tiempo real de Renfe (se actualizan cada pocos segundos). Si un tren no aparece con retraso, se muestra su hora del horario.",
+    "cancelled": "Suprimido",
+    "delayed": "Retraso de {count} min",
+    "onTime": "En hora",
+    "busNote": "Horario programado de la Red de Consorcios de Transporte de Andalucía. No incluye retrasos ni incidencias, y en festivos puede mostrar servicios que no circulan.",
+    "metroNote": "Horario programado de Metro de Málaga (GTFS oficial). No incluye retrasos ni incidencias.",
+    "emtNote": "Horario programado de la EMT de Málaga (GTFS oficial). No incluye retrasos ni incidencias; los autobuses del mapa se actualizan cada minuto."
+  },
+  "Nearby": {
+    "title": "Cerca de ti",
+    "fromRef": "Desde {ref}",
+    "fromYou": "Desde tu ubicación",
+    "useLocation": "Ver cerca de mí",
+    "locating": "Buscando tu ubicación…",
+    "loading": "Buscando estaciones cercanas…",
+    "empty": "No hay estaciones cercanas con salidas.",
+    "noDepartures": "Sin salidas previstas hoy"
+  },
+  "Page": {
+    "eyebrow": "Transporte",
+    "h1": "Transporte público de Andalucía: Cercanías y autobuses metropolitanos",
+    "lead": "El mapa reúne las 10 líneas y 86 estaciones de Cercanías de Sevilla, Cádiz y Málaga, con horarios y tiempo real de Renfe, y más de 5.000 paradas y 400 líneas de autobús de los nueve consorcios de transporte metropolitano. Toca una parada para ver sus próximas salidas. Es gratis, no necesita registro y funciona en el móvil.",
+    "chips": [
+      "Cercanías con tiempo real",
+      "9 consorcios de autobús",
+      "5.000+ paradas",
+      "Datos abiertos"
+    ],
+    "howTitle": "Cómo usar el mapa",
+    "how1": "Elige Cercanías o Autobús, y después una zona (núcleo o área metropolitana): el mapa se centra en su red. Toca una estación o parada para ver las líneas que paran y las próximas salidas. Si eliges una línea, ves su recorrido de principio a fin.",
+    "how2": "Con el buscador encuentras una estación, una parada o una línea por su nombre o código (C1, M-106…). En el móvil, la pestaña «Cerca de ti» lista las paradas más próximas con sus siguientes salidas.",
+    "nucleosTitle": "Qué cubre el mapa",
+    "sevilla": "Sevilla: líneas C1 (Lebrija–Lora del Río), C2 (Santa Justa–Cartuja), C3 (Santa Justa–Cazalla-Constantina), C4 (circular desde Santa Justa) y C5 (Benacazón–Dos Hermanas), con Santa Justa como estación principal.",
+    "cadiz": "Cádiz: la C1 une Cádiz con el aeropuerto de Jerez, la C1a conecta Las Aletas con la Universidad de Cádiz y la T1 cubre el eje de la bahía hasta Pelagatos.",
+    "malaga": "Málaga: la C1 une Málaga-Centro Alameda con Fuengirola por la costa y la C2 llega hasta Álora, en el Valle del Guadalhorce. El Metro de Málaga, con sus líneas L1 (Andalucía Tech–Atarazanas) y L2 (Palacio de los Deportes–Guadalmedina), tiene su propio modo en el mapa.",
+    "dataTitle": "De dónde salen los datos",
+    "data1": "Las estaciones, líneas y horarios de Cercanías proceden de los datos abiertos de Renfe (GTFS); retrasos, supresiones, posición de los trenes y avisos se leen de su feed en tiempo real (GTFS-RT). Los autobuses usan el GTFS de la Red de Consorcios de Transporte de Andalucía, que es horario programado: no incluye retrasos ni incidencias.",
+    "data2": "El mapa base es de OpenStreetMap, servido por OpenFreeMap. El horario de Cercanías cubre del {from} al {to} y el de autobuses del {busFrom} al {busTo}; fuera de esos rangos se actualiza con la siguiente publicación.",
+    "faqTitle": "Preguntas frecuentes",
+    "faq": [
+      {
+        "q": "¿Qué transporte público cubre este mapa?",
+        "a": "Las Cercanías de Renfe en Sevilla (C1 a C5), Cádiz (C1, C1a y T1) y Málaga (C1 y C2), el Metro de Málaga (L1 y L2), los autobuses urbanos de la EMT de Málaga (con posición en tiempo real) y los autobuses de los nueve consorcios metropolitanos de Andalucía. No incluye otros metros, tranvías ni autobuses urbanos de otras ciudades."
+      },
+      {
+        "q": "¿Las salidas son en tiempo real?",
+        "a": "En Cercanías sí, cuando el feed de Renfe está disponible: se muestran retrasos, supresiones, la posición de los trenes y los avisos. En autobús son las del horario programado del consorcio, sin tiempo real. Si Renfe no responde, se muestra el horario teórico y se indica en el panel."
+      },
+      {
+        "q": "¿Por qué un autobús puede aparecer en un festivo en que no circula?",
+        "a": "El GTFS de los consorcios solo publica los días extra de servicio, no las supresiones en festivos. Por eso conviene confirmar los festivos con el consorcio de tu zona."
+      },
+      {
+        "q": "¿Cómo sé si una estación es accesible?",
+        "a": "En Cercanías, al tocar una estación se indica si Renfe la declara accesible para personas con movilidad reducida, según el dato de su GTFS. Los datos de autobús no incluyen accesibilidad."
+      },
+      {
+        "q": "¿Necesito registrarme o instalar algo?",
+        "a": "No. El mapa es gratuito, no requiere cuenta y se abre directamente en el navegador, también en el móvil."
+      }
+    ],
+    "bus": "Autobuses metropolitanos: las áreas de Sevilla, Bahía de Cádiz, Granada, Málaga, Campo de Gibraltar, Almería, Jaén, Córdoba y Costa de Huelva. No incluye metro, tranvía ni autobuses urbanos municipales; los de Málaga (EMT) tienen su propio modo."
+  },
+  "Footer": {
+    "note": "Datos abiertos de Renfe Cercanías, de Metro de Málaga de la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y de la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a Renfe, Metro de Málaga, EMT ni a la Junta de Andalucía.",
+    "copyright": "© {year} Transporte Andalucía"
+  }
+}

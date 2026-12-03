@@ -1,0 +1,814 @@
+'use client';
+
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useTranslations} from 'next-intl';
+import {Accessibility, BusFront, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, TrainFront} from 'lucide-react';
+import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {MAP_STYLE} from '@/config/site';
+import {BUS_AREAS, EMT_AREAS, METRO_AREAS, NUCLEOS, type DeparturesResponse, type Line, type NucleoId, type Stop} from '@/lib/types';
+import {distanceM, formatDistance, normalize, textOn} from '@/lib/geo';
+
+
+/** Icono de estación: círculo verde Junta de Andalucía con tren blanco (64×64 px, se muestra a 32 con pixelRatio 2). */
+const JUNTA_GREEN = '#00843D';
+function stationIcon(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.beginPath();
+  g.arc(32, 32, 29, 0, Math.PI * 2);
+  g.fillStyle = JUNTA_GREEN;
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.roundRect(19, 14, 26, 29, 7);
+  g.fill();
+  g.fillStyle = JUNTA_GREEN;
+  g.beginPath();
+  g.roundRect(23, 19, 18, 10, 3);
+  g.fill();
+  for (const x of [26.5, 37.5]) {
+    g.beginPath();
+    g.arc(x, 36, 2.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 3.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(24, 50);
+  g.lineTo(28, 43);
+  g.moveTo(40, 50);
+  g.lineTo(36, 43);
+  g.stroke();
+  return g.getImageData(0, 0, 64, 64);
+}
+
+/** Icono de parada de autobús: círculo azul con autobús blanco. */
+function busIcon(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64; // mismo tamaño base que el icono de tren
+  const g = c.getContext('2d')!;
+  g.scale(64 / 48, 64 / 48);
+  g.beginPath();
+  g.arc(24, 24, 21.5, 0, Math.PI * 2);
+  g.fillStyle = JUNTA_GREEN;
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.roundRect(14, 11, 20, 22, 4);
+  g.fill();
+  g.fillStyle = JUNTA_GREEN;
+  g.beginPath();
+  g.roundRect(17, 14.5, 14, 8, 2);
+  g.fill();
+  for (const x of [19.5, 28.5]) {
+    g.beginPath();
+    g.arc(x, 28, 1.9, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = '#ffffff';
+  g.fillRect(16.5, 33, 4, 4.5);
+  g.fillRect(27.5, 33, 4, 4.5);
+  return g.getImageData(0, 0, 64, 64);
+}
+
+/** Icono de metro: círculo verde Junta con una «M» blanca. */
+function metroIcon(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.beginPath();
+  g.arc(32, 32, 29, 0, Math.PI * 2);
+  g.fillStyle = JUNTA_GREEN;
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 34px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('M', 32, 34);
+  return g.getImageData(0, 0, 64, 64);
+}
+
+const DEFAULT_NUCLEO: NucleoId = 'sevilla';
+type Mode = 'train' | 'metro' | 'bus' | 'emt';
+
+function LineBadge({line, lines}: {line: string; lines: Line[]}) {
+  const l = lines.find((x) => x.key === line);
+  const bg = l?.color ?? '#555555';
+  return (
+    <span className="inline-flex min-w-9 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-xs font-bold" style={{background: bg, color: textOn(bg)}}>
+      {l?.name ?? line.split('-')[1]}
+    </span>
+  );
+}
+
+function useDepartures(stopId: string | null, limit: number, kind?: 'bus' | 'metro' | 'emt') {
+  const [data, setData] = useState<DeparturesResponse | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  useEffect(() => {
+    if (!stopId) return;
+    let cancelled = false;
+    const load = () => {
+      fetch(`/api/${kind === 'bus' ? 'consorcios' : kind === 'metro' ? 'metro' : kind === 'emt' ? 'emt' : 'cercanias'}/stops/${stopId}/departures?limit=${limit}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((d: DeparturesResponse) => !cancelled && (setData(d), setState('idle')))
+        .catch(() => !cancelled && setState('error'));
+    };
+    setState('loading');
+    setData(null);
+    load();
+    const t = setInterval(load, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [stopId, limit, kind]);
+  return {data, state};
+}
+
+function DepartureRows({data, lines, lineFilter}: {data: DeparturesResponse; lines: Line[]; lineFilter?: string | null}) {
+  const t = useTranslations('Stop');
+  const rows = lineFilter ? data.departures.filter((d) => d.line === lineFilter) : data.departures;
+  if (!data.inRange) return <p className="text-sm text-muted">{t('outOfRange', {to: data.feedTo.split('-').reverse().join('/')})}</p>;
+  if (!rows.length) return <p className="text-sm text-muted">{t('empty')}</p>;
+  return (
+    <ul className="divide-y divide-border">
+      {rows.map((d, i) => (
+        <li key={i} className={`flex items-center gap-3 py-2 ${d.cancelled ? 'opacity-60' : ''}`}>
+          <LineBadge line={d.line} lines={lines} />
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate text-sm ${d.cancelled ? 'line-through' : ''}`}>{t('towards', {dest: d.dest})}</span>
+            {d.cancelled && <span className="block text-xs font-semibold text-transport">{t('cancelled')}</span>}
+            {!d.cancelled && d.realtime && d.delay >= 2 && <span className="block text-xs font-semibold text-amber-700">{t('delayed', {count: d.delay})}</span>}
+            {!d.cancelled && d.realtime && d.delay < 2 && <span className="block text-xs font-semibold text-emerald-700">{t('onTime')}</span>}
+          </span>
+          <span className="text-right">
+            <span className={`block font-mono text-sm font-semibold ${d.delay >= 2 && !d.cancelled ? 'text-amber-700' : ''}`}>{d.time}</span>
+            {d.delay >= 2 && !d.cancelled && <span className="block font-mono text-[11px] text-muted line-through">{d.scheduled}</span>}
+            <span className="block font-mono text-[11px] text-muted">{d.cancelled ? '' : d.minutes === 0 ? t('now') : t('inMinutes', {count: d.minutes})}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StopPanel({stop, lines, onClose, lineFilter}: {stop: Stop; lines: Line[]; onClose: () => void; lineFilter: string | null}) {
+  const t = useTranslations('Stop');
+  const m = useTranslations('Map');
+  const {data, state} = useDepartures(stop.id, 8, stop.kind);
+  return (
+    <section aria-label={stop.name} className="rounded-2xl border border-border bg-surface p-4 shadow-lg md:h-full md:overflow-y-auto md:rounded-none md:border-0 md:border-r md:p-5 md:shadow-xl">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-bold leading-tight">{stop.name}</h2>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {stop.lines.map((k) => (
+              <LineBadge key={k} line={k} lines={lines} />
+            ))}
+            {stop.wc === 1 && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
+                <Accessibility size={14} aria-hidden /> {t('accessible')}
+              </span>
+            )}
+            {stop.wc === 2 && <span className="text-xs text-muted">{t('notAccessible')}</span>}
+          </div>
+        </div>
+        <button onClick={onClose} aria-label={m('close')} className="shrink-0 rounded-lg border border-border p-1.5 text-muted hover:bg-border/50">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="mt-3 flex items-center justify-between">
+        <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">{t('nextDepartures')}</h3>
+        {data?.realtimeOk ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" aria-hidden /> {t('realtimeBadge')}
+          </span>
+        ) : (
+          <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">{t('scheduleBadge')}</span>
+        )}
+      </div>
+      <div className="mt-1 max-h-[38dvh] overflow-y-auto md:max-h-none md:overflow-visible">
+        {state === 'loading' && !data && <p className="py-3 text-sm text-muted">{t('loading')}</p>}
+        {state === 'error' && !data && <p className="py-3 text-sm text-muted">{t('error')}</p>}
+        {data && <DepartureRows data={data} lines={lines} lineFilter={lineFilter} />}
+      </div>
+      <p className="mt-2 text-[11px] text-muted">{data?.realtimeOk ? t('realtimeNote') : stop.kind === 'bus' ? t('busNote') : stop.kind === 'metro' ? t('metroNote') : stop.kind === 'emt' ? t('emtNote') : t('scheduleNote')}</p>
+    </section>
+  );
+}
+
+function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; lines: Line[]; onPick: (s: Stop) => void}) {
+  const t = useTranslations('Nearby');
+  const st = useTranslations('Stop');
+  const {data} = useDepartures(stop.id, 3, stop.kind);
+  return (
+    <li className="rounded-xl border border-border bg-surface p-3">
+      <button onClick={() => onPick(stop)} className="flex w-full items-center justify-between gap-2 text-left">
+        <span className="font-semibold">{stop.name}</span>
+        <span className="font-mono text-xs text-muted">{formatDistance(dist)}</span>
+      </button>
+      <div className="mt-2 space-y-1">
+        {data && data.departures.length === 0 && <p className="text-xs text-muted">{t('noDepartures')}</p>}
+        {data?.departures.map((d, i) => (
+          <div key={i} className="flex items-center gap-2 text-sm">
+            <LineBadge line={d.line} lines={lines} />
+            <span className="min-w-0 flex-1 truncate text-muted">{st('towards', {dest: d.dest})}</span>
+            <span className={`font-mono text-xs ${d.cancelled ? 'line-through' : d.delay >= 2 ? 'text-amber-700' : ''}`}>{d.time}</span>
+          </div>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+export default function TransportApp() {
+  const t = useTranslations('Map');
+  const nt = useTranslations('Nearby');
+  const mapEl = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [mode, setMode] = useState<Mode>('train');
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [metroStops, setMetroStops] = useState<Stop[]>([]);
+  const [metroLines, setMetroLines] = useState<Line[]>([]);
+  const [busStops, setBusStops] = useState<Stop[]>([]);
+  const [busLines, setBusLines] = useState<Line[]>([]);
+  const [emtStops, setEmtStops] = useState<Stop[]>([]);
+  const [emtLines, setEmtLines] = useState<Line[]>([]);
+  const [emtGeo, setEmtGeo] = useState<Record<string, [number, number][][]> | null>(null);
+  const [emtVehicles, setEmtVehicles] = useState<{id: string; lat: number; lon: number; line: string}[]>([]);
+  const [busGeo, setBusGeo] = useState<Record<string, Record<string, [number, number][][]>>>({});
+  const [nucleo, setNucleo] = useState<string>(DEFAULT_NUCLEO);
+  const [lineFilter, setLineFilter] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Stop | null>(null);
+  const [tab, setTab] = useState<'map' | 'nearby'>('map');
+  const [query, setQuery] = useState('');
+  const [user, setUser] = useState<{lat: number; lon: number} | null>(null);
+  const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<{id: string; header: string; description: string; nucleos: string[]}[]>([]);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [vehicles, setVehicles] = useState<{id: string; lat: number; lon: number; bearing: number | null; line: string; dest: string; nucleo: NucleoId}[]>([]);
+
+  useEffect(() => {
+    Promise.all([fetch('/api/cercanias/stops').then((r) => r.json()), fetch('/api/cercanias/lines').then((r) => r.json())]).then(([s, l]) => {
+      setStops(s);
+      setLines(l);
+    });
+  }, []);
+
+  // Metro de Málaga: se carga la primera vez que se activa el modo
+  useEffect(() => {
+    if (mode !== 'metro' || metroStops.length) return;
+    Promise.all([fetch('/api/metro/stops').then((r) => r.json()), fetch('/api/metro/lines').then((r) => r.json())]).then(([s, l]) => {
+      setMetroStops(s.map((x: Stop) => ({...x, kind: 'metro' as const})));
+      setMetroLines(l.map((x: Line) => ({...x, kind: 'metro' as const})));
+    });
+  }, [mode, metroStops.length]);
+
+  // EMT Málaga: paradas y líneas al activar el modo; el trazado, al elegir una línea
+  useEffect(() => {
+    if (mode !== 'emt' || emtStops.length) return;
+    Promise.all([fetch('/api/emt/stops').then((r) => r.json()), fetch('/api/emt/lines').then((r) => r.json())]).then(([s, l]) => {
+      setEmtStops(s.map((x: Stop) => ({...x, kind: 'emt' as const})));
+      setEmtLines(l.map((x: Line) => ({...x, kind: 'emt' as const})));
+    });
+  }, [mode, emtStops.length]);
+
+  useEffect(() => {
+    if (mode !== 'emt' || !lineFilter || emtGeo) return;
+    fetch('/api/emt/geometry')
+      .then((r) => r.json())
+      .then(setEmtGeo)
+      .catch(() => {});
+  }, [mode, lineFilter, emtGeo]);
+
+  // Autobuses en tiempo real de la EMT (cada 20 s)
+  useEffect(() => {
+    if (mode !== 'emt') return;
+    let off = false;
+    const load = () =>
+      fetch('/api/emt/vehicles')
+        .then((r) => r.json())
+        .then((d) => !off && setEmtVehicles(d.vehicles ?? []))
+        .catch(() => {});
+    load();
+    const t = setInterval(() => !document.hidden && load(), 20000);
+    return () => {
+      off = true;
+      clearInterval(t);
+    };
+  }, [mode]);
+
+  // Autobuses de la Red de Consorcios: se cargan la primera vez que se activa el modo
+  useEffect(() => {
+    if (mode !== 'bus' || busStops.length) return;
+    Promise.all([fetch('/api/consorcios/stops').then((r) => r.json()), fetch('/api/consorcios/lines').then((r) => r.json())]).then(([s, l]) => {
+      setBusStops(s.map((x: {id: string; name: string; lat: number; lon: number; area: string; lines: string[]}) => ({id: x.id, name: x.name, lat: x.lat, lon: x.lon, wc: 0, nucleo: x.area, lines: x.lines, kind: 'bus' as const})));
+      setBusLines(
+        l.map((x: {key: string; area: string; label: string; name: string; color: string; terminals: [string, string]}) => ({key: x.key, nucleo: x.area, name: x.label, longName: x.name, color: x.color, geometry: [], stops: [], terminals: x.terminals, kind: 'bus' as const}))
+      );
+    });
+  }, [mode, busStops.length]);
+
+  useEffect(() => {
+    if (mode !== 'bus' || !lineFilter || busGeo[nucleo]) return;
+    fetch(`/api/consorcios/lines?area=${nucleo}`)
+      .then((r) => r.json())
+      .then((g) => setBusGeo((prev) => ({...prev, [nucleo]: g})));
+  }, [mode, lineFilter, nucleo, busGeo]);
+
+  // Tiempo real: trenes en circulación (cada 20 s) y avisos (cada 2 min)
+  useEffect(() => {
+    if (mode !== 'train') return;
+    let off = false;
+    const loadV = () =>
+      fetch('/api/cercanias/vehicles')
+        .then((r) => r.json())
+        .then((d) => !off && setVehicles(d.vehicles ?? []))
+        .catch(() => {});
+    loadV();
+    const t = setInterval(() => !document.hidden && loadV(), 20000);
+    return () => {
+      off = true;
+      clearInterval(t);
+    };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'train') {
+      setAlerts([]);
+      return;
+    }
+    let off = false;
+    const loadA = () =>
+      fetch(`/api/cercanias/alerts?nucleo=${nucleo}`)
+        .then((r) => r.json())
+        .then((d) => !off && setAlerts(d.alerts ?? []))
+        .catch(() => {});
+    loadA();
+    const t = setInterval(loadA, 120000);
+    return () => {
+      off = true;
+      clearInterval(t);
+    };
+  }, [nucleo, mode]);
+
+  const modeStops = mode === 'train' ? stops : mode === 'metro' ? metroStops : mode === 'emt' ? emtStops : busStops;
+  const modeLines = mode === 'train' ? lines : mode === 'metro' ? metroLines : mode === 'emt' ? emtLines : busLines;
+  const allLines = useMemo(() => [...lines, ...metroLines, ...emtLines, ...busLines], [lines, metroLines, emtLines, busLines]);
+  const nucleoStops = useMemo(() => modeStops.filter((s) => s.nucleo === nucleo), [modeStops, nucleo]);
+  const nucleoLines = useMemo(() => modeLines.filter((l) => l.nucleo === nucleo), [modeLines, nucleo]);
+  const regions: {id: string; name: string}[] = mode === 'train' ? NUCLEOS : mode === 'metro' ? METRO_AREAS : mode === 'emt' ? EMT_AREAS : BUS_AREAS;
+
+  // Inicializar mapa
+  useEffect(() => {
+    let map: MLMap | undefined;
+    let disposed = false;
+    (async () => {
+      const maplibre = await import('maplibre-gl');
+      if (disposed || !mapEl.current) return;
+      maplibre.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+      const m = new maplibre.Map({container: mapEl.current, style: MAP_STYLE, center: [-5.98, 37.39], zoom: 9, attributionControl: {compact: true}});
+      map = m;
+      m.on('error', (e) => console.error('[mapa]', e.error?.message ?? e));
+      m.addControl(new maplibre.NavigationControl({showCompass: false}), 'bottom-right');
+      m.on('load', () => {
+        const map = m;
+        map.addSource('lines', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addSource('stops', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addLayer({id: 'lines-casing', type: 'line', source: 'lines', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 7, 'line-opacity': ['get', 'op']}});
+        map.addLayer({id: 'lines', type: 'line', source: 'lines', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': ['get', 'op']}});
+        map.addImage('cv-station', stationIcon(), {pixelRatio: 2});
+        map.addImage('cv-metro', metroIcon(), {pixelRatio: 2});
+        map.addLayer({id: 'stops', type: 'symbol', source: 'stops', layout: {'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.85, 12, 1.15, 15, 1.45], 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+        map.addLayer({id: 'stops-sel', type: 'circle', source: 'stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 25, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#16202c', 'circle-stroke-width': 3}});
+        map.addLayer({id: 'stops-label', type: 'symbol', source: 'stops', minzoom: 11, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 2.1], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
+        map.addImage('cv-bus', busIcon(), {pixelRatio: 2});
+        // Vehículos en circulación (trenes de Renfe y autobuses de la EMT)
+        map.addSource('trains', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addLayer({id: 'trains', type: 'circle', source: 'trains', paint: {'circle-radius': 11, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}});
+        map.addLayer({id: 'trains-label', type: 'symbol', source: 'trains', layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-allow-overlap': true, 'text-ignore-placement': true}, paint: {'text-color': ['get', 'text']}});
+        map.addSource('bus-stops', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 45, clusterMaxZoom: 12});
+        // Todas las paradas como puntos pequeños (sin agrupar) y, encima, un icono de bus por cada grupo cercano.
+        map.addSource('bus-dots', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addLayer({id: 'bus-dots', type: 'circle', source: 'bus-dots', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.6, 12, 2.8], 'circle-color': JUNTA_GREEN, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 0.8, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12.5, 0.9, 13.5, 0]}, maxzoom: 13.5});
+        map.addLayer({id: 'bus-clusters', type: 'symbol', source: 'bus-stops', filter: ['has', 'point_count'], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.85, 12, 1.15], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'bus-stops', type: 'symbol', source: 'bus-stops', filter: ['!', ['has', 'point_count']], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.85, 13, 1.15, 16, 1.45], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'bus-sel', type: 'circle', source: 'bus-stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 25, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#16202c', 'circle-stroke-width': 3}});
+        map.addLayer({id: 'bus-label', type: 'symbol', source: 'bus-stops', minzoom: 14, filter: ['!', ['has', 'point_count']], layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 2.1], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
+        map.on('click', 'bus-clusters', async (e) => {
+          const f = e.features?.[0];
+          if (!f) return;
+          const zoom = await (map.getSource('bus-stops') as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id);
+          map.easeTo({center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom: zoom + 0.5});
+        });
+        map.on('click', 'bus-stops', (e) => {
+          const id = e.features?.[0]?.properties?.id as string | undefined;
+          if (id) window.dispatchEvent(new CustomEvent('cv-stop', {detail: id}));
+        });
+        map.on('click', 'bus-dots', (e) => {
+          const id = e.features?.[0]?.properties?.id as string | undefined;
+          if (id) window.dispatchEvent(new CustomEvent('cv-stop', {detail: id}));
+        });
+        for (const l of ['bus-clusters', 'bus-stops', 'bus-dots']) {
+          map.on('mouseenter', l, () => (map.getCanvas().style.cursor = 'pointer'));
+          map.on('mouseleave', l, () => (map.getCanvas().style.cursor = ''));
+        }
+        map.on('click', 'stops', (e) => {
+          const id = e.features?.[0]?.properties?.id as string | undefined;
+          if (id) window.dispatchEvent(new CustomEvent('cv-stop', {detail: id}));
+        });
+        map.on('mouseenter', 'stops', () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', 'stops', () => (map.getCanvas().style.cursor = ''));
+        setMapReady(true);
+      });
+      mapRef.current = m;
+    })();
+    return () => {
+      disposed = true;
+      map?.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Clic en parada del mapa
+  useEffect(() => {
+    const h = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      const s = modeStops.find((x) => x.id === id);
+      if (s) setSelected(s);
+    };
+    window.addEventListener('cv-stop', h);
+    return () => window.removeEventListener('cv-stop', h);
+  }, [modeStops]);
+
+  // Pintar datos según modo, región y línea
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const empty = {type: 'FeatureCollection' as const, features: []};
+    const setData = (id: string, d: GeoJSON.FeatureCollection) => (map.getSource(id) as GeoJSONSource | undefined)?.setData(d);
+    if (mode !== 'bus' && mode !== 'emt') {
+      const L = mode === 'train' ? lines : metroLines;
+      const S = mode === 'train' ? stops : metroStops;
+      if (!L.length) return;
+      const icon = mode === 'train' ? 'cv-station' : 'cv-metro';
+      const colorOf = (k: string) => L.find((l) => l.key === k)?.color ?? '#555555';
+      const lineFeatures = L
+        .filter((l) => l.nucleo === nucleo)
+        .map((l) => ({
+          type: 'Feature' as const,
+          properties: {color: l.color, op: lineFilter && lineFilter !== l.key ? 0.15 : 1},
+          geometry: {type: 'MultiLineString' as const, coordinates: l.geometry}
+        }));
+      const stopFeatures = S
+        .filter((s) => s.nucleo === nucleo && (!lineFilter || s.lines.includes(lineFilter)))
+        .map((s) => ({
+          type: 'Feature' as const,
+          properties: {id: s.id, name: s.name, icon, color: colorOf(lineFilter && s.lines.includes(lineFilter) ? lineFilter : s.lines[0])},
+          geometry: {type: 'Point' as const, coordinates: [s.lon, s.lat]}
+        }));
+      setData('lines', {type: 'FeatureCollection', features: lineFeatures});
+      setData('stops', {type: 'FeatureCollection', features: stopFeatures});
+      setData('bus-stops', empty);
+      setData('bus-dots', empty);
+      if (mode === 'metro') setData('trains', empty);
+    } else {
+      // Autobús: el trazado solo se dibuja para la línea elegida; las paradas se agrupan en clústeres.
+      const urban = mode === 'emt';
+      const geo = lineFilter ? (urban ? emtGeo?.[lineFilter] : busGeo[nucleo]?.[lineFilter]) : undefined;
+      const color = (urban ? emtLines : busLines).find((l) => l.key === lineFilter)?.color ?? '#1c5bae';
+      setData('lines', {type: 'FeatureCollection', features: geo ? [{type: 'Feature', properties: {color, op: 1}, geometry: {type: 'MultiLineString', coordinates: geo}}] : []});
+      setData('stops', empty);
+      if (!urban) setData('trains', empty);
+      const busFc: GeoJSON.FeatureCollection = {
+        type: 'FeatureCollection',
+        features: (urban ? emtStops : busStops)
+          .filter((s) => s.nucleo === nucleo && (!lineFilter || s.lines.includes(lineFilter)))
+          .map((s) => ({type: 'Feature' as const, properties: {id: s.id, name: s.name}, geometry: {type: 'Point' as const, coordinates: [s.lon, s.lat]}}))
+      };
+      setData('bus-stops', busFc);
+      setData('bus-dots', busFc);
+    }
+  }, [mapReady, mode, lines, stops, metroLines, metroStops, busStops, busLines, busGeo, emtStops, emtLines, emtGeo, nucleo, lineFilter]);
+
+  // Trenes en el mapa
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (mode !== 'train') {
+      if (mode !== 'emt') (map.getSource('trains') as GeoJSONSource | undefined)?.setData({type: 'FeatureCollection', features: []});
+      return;
+    }
+    const feats = vehicles
+      .filter((v) => v.nucleo === nucleo && (!lineFilter || v.line === lineFilter))
+      .map((v) => {
+        const l = lines.find((x) => x.key === v.line);
+        const color = l?.color ?? '#555555';
+        return {type: 'Feature' as const, properties: {color, text: textOn(color), label: l?.name ?? v.line, dest: v.dest}, geometry: {type: 'Point' as const, coordinates: [v.lon, v.lat]}};
+      });
+    (map.getSource('trains') as GeoJSONSource | undefined)?.setData({type: 'FeatureCollection', features: feats});
+  }, [mapReady, mode, vehicles, nucleo, lineFilter, lines]);
+
+  // Autobuses de la EMT en el mapa
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || mode !== 'emt') return;
+    const feats = emtVehicles
+      .filter((v) => !lineFilter || v.line === lineFilter)
+      .map((v) => {
+        const l = emtLines.find((x) => x.key === v.line);
+        const color = l?.color ?? '#555555';
+        return {type: 'Feature' as const, properties: {color, text: textOn(color), label: l?.name ?? ''}, geometry: {type: 'Point' as const, coordinates: [v.lon, v.lat]}};
+      });
+    (map.getSource('trains') as GeoJSONSource | undefined)?.setData({type: 'FeatureCollection', features: feats});
+  }, [mapReady, mode, emtVehicles, lineFilter, emtLines]);
+
+  // Encuadrar al cambiar de modo/región (y, en autobús, al elegir una línea con trazado)
+  const lineGeo = lineFilter ? (mode === 'bus' ? busGeo[nucleo]?.[lineFilter] : mode === 'emt' ? emtGeo?.[lineFilter] : undefined) : undefined;
+  const fitKey = `${mode}:${nucleo}:${nucleoStops.length}:${lineGeo ? lineFilter : ''}`;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !nucleoStops.length) return;
+    const pts: [number, number][] = lineGeo ? lineGeo.flat() : nucleoStops.map((s) => [s.lon, s.lat]);
+    const lons = pts.map((p) => p[0]);
+    const lats = pts.map((p) => p[1]);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {padding: {top: 190, bottom: 120, left: 40, right: 40}, duration: 800, maxZoom: lineGeo ? 14 : 13});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapReady, fitKey]);
+
+  // Resaltar parada seleccionada
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.setFilter('stops-sel', ['==', ['get', 'id'], selected?.id ?? '']);
+    map.setFilter('bus-sel', ['==', ['get', 'id'], selected?.id ?? '']);
+    const left = selected && window.innerWidth >= 768 ? 368 : 0; // ancho del panel lateral
+    if (selected) map.easeTo({center: [selected.lon, selected.lat], zoom: Math.max(map.getZoom(), 12.5), padding: {left, top: 0, right: 0, bottom: 0}, duration: 600});
+    else map.easeTo({padding: {left: 0, top: 0, right: 0, bottom: 0}, duration: 300});
+  }, [selected, mapReady]);
+
+  const pickMode = (m: Mode) => {
+    if (m === mode) return;
+    // Cercanías solo existe en Sevilla, Cádiz y Málaga y el metro solo en Málaga (por ahora): se ajusta la zona.
+    if (m === 'train' && !NUCLEOS.some((n) => n.id === nucleo)) setNucleo(DEFAULT_NUCLEO);
+    if (m === 'metro' || m === 'emt') setNucleo('malaga');
+    setMode(m);
+    setLineFilter(null);
+    setSelected(null);
+    setQuery('');
+  };
+
+  const pickNucleo = (n: string) => {
+    setNucleo(n);
+    setLineFilter(null);
+    setSelected(null);
+    setQuery('');
+  };
+
+  const pickStop = useCallback(
+    (s: Stop) => {
+      if (s.nucleo !== nucleo) setNucleo(s.nucleo);
+      if ((s.kind ?? 'train') !== mode) setMode(s.kind ?? 'train');
+      setLineFilter(null);
+      setSelected(s);
+      setQuery('');
+      setTab('map');
+    },
+    [nucleo, mode]
+  );
+
+  const locate = () => {
+    setLocMsg(nt('locating'));
+    navigator.geolocation?.getCurrentPosition(
+      (p) => {
+        setUser({lat: p.coords.latitude, lon: p.coords.longitude});
+        setLocMsg(null);
+        const map = mapRef.current;
+        if (map && tab === 'map') map.easeTo({center: [p.coords.longitude, p.coords.latitude], zoom: 12});
+      },
+      () => setLocMsg(t('locateDenied')),
+      {enableHighAccuracy: false, timeout: 10000}
+    );
+    if (!navigator.geolocation) setLocMsg(t('locateDenied'));
+  };
+
+  const results = useMemo(() => {
+    const q = normalize(query.trim());
+    if (!q) return {stops: [] as Stop[], lines: [] as Line[]};
+    return {
+      stops: modeStops.filter((s) => normalize(s.name).includes(q)).slice(0, 6),
+      lines: modeLines.filter((l) => normalize(l.name).includes(q) || normalize(l.longName ?? '').includes(q) || normalize(l.terminals.join(' ')).includes(q)).slice(0, 5)
+    };
+  }, [query, modeStops, modeLines]);
+
+  const nearby = useMemo(() => {
+    let origin: {lat: number; lon: number} | null = user;
+    let ref = '';
+    if (mode === 'train') {
+      const r = NUCLEOS.find((n) => n.id === nucleo) ?? NUCLEOS[0];
+      const refStop = nucleoStops.find((s) => s.name === r.ref) ?? nucleoStops[0];
+      ref = r.ref;
+      origin ??= refStop ? {lat: refStop.lat, lon: refStop.lon} : null;
+    } else {
+      ref = regions.find((a) => a.id === nucleo)?.name ?? '';
+      if (!origin && nucleoStops.length) origin = {lat: nucleoStops.reduce((a, s) => a + s.lat, 0) / nucleoStops.length, lon: nucleoStops.reduce((a, s) => a + s.lon, 0) / nucleoStops.length};
+    }
+    if (!origin) return {list: [] as {stop: Stop; dist: number}[], fromYou: false, ref};
+    const o = origin;
+    const list = nucleoStops
+      .map((stop) => ({stop, dist: distanceM(o.lat, o.lon, stop.lat, stop.lon)}))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 5);
+    return {list, fromYou: !!user, ref};
+  }, [mode, nucleo, nucleoStops, user, regions]);
+
+  const showSearch = query.trim().length > 0;
+  const showSearchPre = showSearch;
+
+  return (
+    <section aria-label={t('modes')} className="relative h-[calc(100dvh-3.5rem)] min-h-[520px] w-full overflow-hidden bg-border/40">
+      <div className={`absolute inset-0 ${tab === 'nearby' ? 'max-md:invisible' : ''}`}>
+        {/* El CSS de MapLibre (sin capa) fuerza position:relative en .maplibregl-map y pisa a Tailwind: por eso el contenedor es un div interior con tamaño explícito. */}
+        <div ref={mapEl} style={{width: '100%', height: '100%'}} aria-label="Mapa" />
+      </div>
+      {!mapReady && <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted">{t('loading')}</p>}
+
+      {/* Controles superiores */}
+      <div className={`absolute left-0 right-0 top-0 z-10 space-y-2 p-3 transition-[left] duration-200 md:right-auto md:w-[26rem] ${selected && tab === 'map' ? 'md:left-[23rem]' : ''} ${tab === 'nearby' ? 'max-md:bg-paper' : ''}`}>
+        <div role="group" aria-label={t('modeSwitch')} className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm">
+          {(['train', 'metro', 'emt', 'bus'] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => pickMode(m)}
+              aria-pressed={mode === m}
+              disabled={m === 'train' && !NUCLEOS.some((n) => n.id === nucleo)}
+              title={m === 'train' && !NUCLEOS.some((n) => n.id === nucleo) ? t('noTrain') : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
+            >
+              {m === 'train' ? <TrainFront size={14} aria-hidden /> : m === 'metro' ? <TramFront size={14} aria-hidden /> : <BusFront size={14} aria-hidden />} {m === 'train' ? t('modeTrain') : m === 'metro' ? t('modeMetro') : m === 'emt' ? t('modeEmt') : t('modeBus')}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label={t('modes')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide md:flex-wrap md:overflow-visible">
+          {regions.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => pickNucleo(n.id)}
+              aria-pressed={nucleo === n.id}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold shadow-sm ${nucleo === n.id ? 'border-junta bg-junta text-white' : 'border-border bg-surface hover:bg-paper'}`}
+            >
+              {n.name}
+            </button>
+          ))}
+        </div>
+        <div className="relative">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('search')}
+            aria-label={t('searchTitle')}
+            className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-10 text-sm shadow-sm outline-none focus:ring-2 focus:ring-brand/40"
+          />
+          <button onClick={locate} aria-label={t('locate')} title={t('locate')} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted hover:bg-border/50">
+            <Crosshair size={16} />
+          </button>
+        </div>
+        {alerts.length > 0 && !showSearchPre && (
+          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 shadow-sm">
+            <button onClick={() => setAlertOpen(!alertOpen)} aria-expanded={alertOpen} className="flex w-full items-center gap-2 text-left font-semibold">
+              <TriangleAlert size={14} aria-hidden /> {t('alertsCount', {count: alerts.length})}
+            </button>
+            {alertOpen && (
+              <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+                {alerts.map((a) => (
+                  <li key={a.id}>
+                    <p className="font-semibold">{a.header}</p>
+                    {a.description && <p className="mt-0.5">{a.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {locMsg && <p className="rounded-lg bg-surface px-3 py-1.5 text-xs text-muted shadow-sm">{locMsg}</p>}
+        {showSearch ? (
+          <div className="max-h-[50dvh] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-lg">
+            {!results.stops.length && !results.lines.length && <p className="p-2 text-sm text-muted">{t('searchNoResults', {q: query})}</p>}
+            {results.lines.length > 0 && (
+              <div>
+                <p className="px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted">{t('searchLines')}</p>
+                {results.lines.map((l) => (
+                  <button
+                    key={l.key}
+                    onClick={() => {
+                      setNucleo(l.nucleo);
+                      setLineFilter(l.key);
+                      setSelected(null);
+                      setQuery('');
+                      setTab('map');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-paper"
+                  >
+                    <LineBadge line={l.key} lines={allLines} /> <span className="truncate">{l.longName ?? l.terminals.join(' – ')}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {results.stops.length > 0 && (
+              <div>
+                <p className="px-2 py-1 font-mono text-[11px] uppercase tracking-wider text-muted">{t('searchStops')}</p>
+                {results.stops.map((s) => (
+                  <button key={s.id} onClick={() => pickStop(s)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-paper">
+                    <MapPin size={14} className="shrink-0 text-muted" aria-hidden /> <span className="truncate">{s.name}</span>
+                    <span className="ml-auto shrink-0 text-xs text-muted">{regions.find((n) => n.id === s.nucleo)?.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          tab === 'map' &&
+          (mode !== 'bus' ? (
+            <div role="group" aria-label={t('lines')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide">
+              <button onClick={() => setLineFilter(null)} aria-pressed={!lineFilter} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm ${!lineFilter ? 'border-ink bg-ink text-white' : 'border-border bg-surface'}`}>
+                {t('allLines')}
+              </button>
+              {nucleoLines.map((l) => (
+                <button
+                  key={l.key}
+                  onClick={() => setLineFilter(lineFilter === l.key ? null : l.key)}
+                  aria-pressed={lineFilter === l.key}
+                  className="shrink-0 rounded-full border-2 px-3 py-0.5 font-mono text-xs font-bold shadow-sm"
+                  style={lineFilter === l.key ? {background: l.color, color: textOn(l.color), borderColor: l.color} : {background: '#fff', color: '#16202c', borderColor: l.color}}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
+          ) : lineFilter ? (
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-2 text-sm shadow-sm">
+              <LineBadge line={lineFilter} lines={allLines} />
+              <span className="min-w-0 flex-1 truncate">{busLines.find((l) => l.key === lineFilter)?.longName}</span>
+              <button onClick={() => setLineFilter(null)} aria-label={t('clearLine')} className="rounded-lg p-1 text-muted hover:bg-border/50">
+                <X size={16} />
+              </button>
+            </div>
+          ) : (
+            <p className="rounded-lg bg-surface/90 px-3 py-1.5 text-xs text-muted shadow-sm">{busStops.length ? t('busHint', {count: nucleoLines.length}) : t('loading')}</p>
+          ))
+        )}
+      </div>
+
+      {/* Panel de parada */}
+      {selected && tab === 'map' && !showSearch && (
+        <div className="absolute inset-x-0 bottom-16 z-20 p-3 md:inset-y-0 md:left-0 md:right-auto md:w-[23rem] md:p-0">
+          <StopPanel stop={selected} lines={allLines} lineFilter={lineFilter} onClose={() => setSelected(null)} />
+        </div>
+      )}
+
+      {/* Cerca de ti */}
+      <div className={`absolute inset-x-0 bottom-14 top-[11.75rem] z-10 overflow-y-auto px-3 pb-4 md:hidden ${tab === 'nearby' ? '' : 'hidden'} bg-paper`}>
+        <div className="flex items-center justify-between py-2">
+          <div>
+            <h2 className="font-display text-lg font-bold">{nt('title')}</h2>
+            <p className="text-xs text-muted">{nearby.fromYou ? nt('fromYou') : nt('fromRef', {ref: nearby.ref})}</p>
+          </div>
+          <button onClick={locate} className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white">
+            <Navigation size={13} aria-hidden /> {nt('useLocation')}
+          </button>
+        </div>
+        <ul className="space-y-2">
+          {nearby.list.map(({stop, dist}) => (
+            <NearbyItem key={stop.id} stop={stop} dist={dist} lines={allLines} onPick={pickStop} />
+          ))}
+        </ul>
+      </div>
+
+      {/* Pestañas móviles */}
+      <div role="tablist" className="absolute inset-x-0 bottom-0 z-20 grid grid-cols-2 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {(['map', 'nearby'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-2 py-3.5 text-sm font-semibold ${tab === k ? 'text-brand' : 'text-muted'}`}>
+            {k === 'map' ? <MapIcon size={16} aria-hidden /> : <MapPin size={16} aria-hidden />}
+            {k === 'map' ? t('tabMap') : t('tabNearby')}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
