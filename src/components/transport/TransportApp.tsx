@@ -650,7 +650,10 @@ export default function TransportApp() {
       {/* Controles superiores */}
       <div className={`absolute left-0 right-0 top-0 z-10 space-y-2 p-3 transition-[left] duration-200 md:right-auto md:w-[26rem] ${selected && tab === 'map' ? 'md:left-[23rem]' : ''} ${tab === 'nearby' ? 'max-md:bg-paper' : ''}`}>
         <div role="group" aria-label={t('modeSwitch')} className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm">
-          {(['train', 'metro', 'emt', 'bus'] as const).map((m) => (
+          {(['train', 'metro', 'emt', 'bus'] as const)
+            // Metro y EMT son servicios de una sola ciudad: el botón solo aparece cuando la zona elegida los tiene.
+            .filter((m) => m === mode || (m === 'metro' ? METRO_AREAS : m === 'emt' ? EMT_AREAS : [{id: nucleo}]).some((a) => a.id === nucleo))
+            .map((m) => (
             <button
               key={m}
               onClick={() => pickMode(m)}

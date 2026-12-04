@@ -29,12 +29,12 @@
     "alertsCount": "{count, plural, one {# aviso de Renfe} other {# avisos de Renfe}}",
     "modeSwitch": "Tipo de transporte",
     "modeTrain": "Cercanías",
-    "modeBus": "Autobús",
+    "modeBus": "Metropolitano",
     "clearLine": "Quitar línea",
     "busHint": "{count} líneas de autobús en esta área. Busca una línea para ver su recorrido o toca una parada.",
     "noTrain": "No hay Cercanías en esta zona",
     "modeMetro": "Metro",
-    "modeEmt": "EMT Málaga"
+    "modeEmt": "Urbano"
   },
   "Stop": {
     "nextDepartures": "Próximas salidas",
@@ -80,7 +80,7 @@
       "Datos abiertos"
     ],
     "howTitle": "Cómo usar el mapa",
-    "how1": "Elige Cercanías o Autobús, y después una zona (núcleo o área metropolitana): el mapa se centra en su red. Toca una estación o parada para ver las líneas que paran y las próximas salidas. Si eliges una línea, ves su recorrido de principio a fin.",
+    "how1": "Elige Cercanías, Metropolitano (consorcios) o, en Málaga, Metro o Urbano (EMT), y después una zona (núcleo o área metropolitana): el mapa se centra en su red. Toca una estación o parada para ver las líneas que paran y las próximas salidas. Si eliges una línea, ves su recorrido de principio a fin.",
     "how2": "Con el buscador encuentras una estación, una parada o una línea por su nombre o código (C1, M-106…). En el móvil, la pestaña «Cerca de ti» lista las paradas más próximas con sus siguientes salidas.",
     "nucleosTitle": "Qué cubre el mapa",
     "sevilla": "Sevilla: líneas C1 (Lebrija–Lora del Río), C2 (Santa Justa–Cartuja), C3 (Santa Justa–Cazalla-Constantina), C4 (circular desde Santa Justa) y C5 (Benacazón–Dos Hermanas), con Santa Justa como estación principal.",
