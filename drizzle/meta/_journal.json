@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796496553510,
+      "tag": "0000_white_doctor_strange",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796502243612,
+      "tag": "0001_maestros",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796502244378,
+      "tag": "0002_quitar_regions",
+      "breakpoints": true
+    }
+  ]
+}

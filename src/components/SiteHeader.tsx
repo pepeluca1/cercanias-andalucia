@@ -22,7 +22,7 @@ export default async function SiteHeader({locale}: {locale: string}) {
             <path d="M22 52l4-8M42 52l-4-8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
           </svg>
           <span className="font-display text-[17px] font-semibold leading-none tracking-[-0.02em] max-[399px]:sr-only">
-            Transporte<span className="font-bold text-junta">Andalucía</span>
+            Muévete por <span className="font-bold text-junta">Andalucía</span>
           </span>
         </a>
         <nav aria-label={t('primary')} className="flex items-center rounded-xl border border-border bg-surface p-1">

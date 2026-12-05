@@ -34,6 +34,7 @@
     "busHint": "{count} líneas de autobús en esta área. Busca una línea para ver su recorrido o toca una parada.",
     "noTrain": "No hay Cercanías en esta zona",
     "modeMetro": "Metro",
+    "noService": "Sin este servicio en la zona elegida",
     "modeEmt": "Urbano"
   },
   "Stop": {
@@ -115,7 +116,7 @@
     "bus": "Autobuses metropolitanos: las áreas de Sevilla, Bahía de Cádiz, Granada, Málaga, Campo de Gibraltar, Almería, Jaén, Córdoba y Costa de Huelva. No incluye metro, tranvía ni autobuses urbanos municipales; los de Málaga (EMT) tienen su propio modo."
   },
   "Footer": {
-    "note": "Datos abiertos de Renfe Cercanías, de Metro de Málaga de la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y de la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a Renfe, Metro de Málaga, EMT ni a la Junta de Andalucía.",
-    "copyright": "© {year} Transporte Andalucía"
+    "note": "Datos abiertos de Renfe Cercanías, de Metro de Málaga, de la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y de la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a Renfe, Metro de Málaga, EMT ni a la Junta de Andalucía.",
+    "copyright": "© {year} Muévete por Andalucía"
   }
 }

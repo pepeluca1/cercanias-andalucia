@@ -2,12 +2,13 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslations} from 'next-intl';
-import {Accessibility, BusFront, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, TrainFront} from 'lucide-react';
+import {Accessibility, BusFront, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront} from 'lucide-react';
 import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {MAP_STYLE} from '@/config/site';
-import {BUS_AREAS, EMT_AREAS, METRO_AREAS, NUCLEOS, type DeparturesResponse, type Line, type NucleoId, type Stop} from '@/lib/types';
+import {NUCLEOS, type DeparturesResponse, type Line, type NucleoId, type Stop} from '@/lib/types';
 import {distanceM, formatDistance, normalize, textOn} from '@/lib/geo';
+import type {RegionsConfig} from '@/lib/regions-config';
 
 
 /** Icono de estación: círculo verde Junta de Andalucía con tren blanco (64×64 px, se muestra a 32 con pixelRatio 2). */
@@ -107,7 +108,7 @@ function LineBadge({line, lines}: {line: string; lines: Line[]}) {
   const l = lines.find((x) => x.key === line);
   const bg = l?.color ?? '#555555';
   return (
-    <span className="inline-flex min-w-9 items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-xs font-bold" style={{background: bg, color: textOn(bg)}}>
+    <span className="inline-flex min-w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-xs font-bold" style={{background: bg, color: textOn(bg)}}>
       {l?.name ?? line.split('-')[1]}
     </span>
   );
@@ -233,13 +234,16 @@ function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; line
   );
 }
 
-export default function TransportApp() {
+/** `regions`: zonas activas por modo, ya ordenadas y con su nombre (se gestionan desde el back-office). */
+export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
   const t = useTranslations('Map');
   const nt = useTranslations('Nearby');
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const [mode, setMode] = useState<Mode>('train');
+  const initialArea = cfg.areaList[0]?.id ?? DEFAULT_NUCLEO;
+  const initialMode: Mode = cfg.modeList.find((m) => cfg[m.id].some((a) => a.id === initialArea))?.id ?? 'train';
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [stops, setStops] = useState<Stop[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
   const [metroStops, setMetroStops] = useState<Stop[]>([]);
@@ -251,7 +255,7 @@ export default function TransportApp() {
   const [emtGeo, setEmtGeo] = useState<Record<string, [number, number][][]> | null>(null);
   const [emtVehicles, setEmtVehicles] = useState<{id: string; lat: number; lon: number; line: string}[]>([]);
   const [busGeo, setBusGeo] = useState<Record<string, Record<string, [number, number][][]>>>({});
-  const [nucleo, setNucleo] = useState<string>(DEFAULT_NUCLEO);
+  const [nucleo, setNucleo] = useState<string>(initialArea);
   const [lineFilter, setLineFilter] = useState<string | null>(null);
   const [selected, setSelected] = useState<Stop | null>(null);
   const [tab, setTab] = useState<'map' | 'nearby'>('map');
@@ -366,12 +370,15 @@ export default function TransportApp() {
     };
   }, [nucleo, mode]);
 
-  const modeStops = mode === 'train' ? stops : mode === 'metro' ? metroStops : mode === 'emt' ? emtStops : busStops;
+  const regions = cfg[mode];
+  const avail = (m: Mode, id: string) => cfg[m].some((r) => r.id === id);
+  const areas = cfg.areaList;
+  const modeStopsAll = mode === 'train' ? stops : mode === 'metro' ? metroStops : mode === 'emt' ? emtStops : busStops;
+  const modeStops = useMemo(() => modeStopsAll.filter((s) => regions.some((r) => r.id === s.nucleo)), [modeStopsAll, regions]);
   const modeLines = mode === 'train' ? lines : mode === 'metro' ? metroLines : mode === 'emt' ? emtLines : busLines;
   const allLines = useMemo(() => [...lines, ...metroLines, ...emtLines, ...busLines], [lines, metroLines, emtLines, busLines]);
   const nucleoStops = useMemo(() => modeStops.filter((s) => s.nucleo === nucleo), [modeStops, nucleo]);
   const nucleoLines = useMemo(() => modeLines.filter((l) => l.nucleo === nucleo), [modeLines, nucleo]);
-  const regions: {id: string; name: string}[] = mode === 'train' ? NUCLEOS : mode === 'metro' ? METRO_AREAS : mode === 'emt' ? EMT_AREAS : BUS_AREAS;
 
   // Inicializar mapa
   useEffect(() => {
@@ -551,6 +558,7 @@ export default function TransportApp() {
   }, [mapReady, fitKey]);
 
   // Resaltar parada seleccionada
+  const hadSelection = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -558,14 +566,13 @@ export default function TransportApp() {
     map.setFilter('bus-sel', ['==', ['get', 'id'], selected?.id ?? '']);
     const left = selected && window.innerWidth >= 768 ? 368 : 0; // ancho del panel lateral
     if (selected) map.easeTo({center: [selected.lon, selected.lat], zoom: Math.max(map.getZoom(), 12.5), padding: {left, top: 0, right: 0, bottom: 0}, duration: 600});
-    else map.easeTo({padding: {left: 0, top: 0, right: 0, bottom: 0}, duration: 300});
+    // Al cerrar el panel se quita el relleno; sin selección previa NO se llama a easeTo, porque cancelaría el encuadre inicial (fitBounds).
+    else if (hadSelection.current) map.easeTo({padding: {left: 0, top: 0, right: 0, bottom: 0}, duration: 300});
+    hadSelection.current = !!selected;
   }, [selected, mapReady]);
 
   const pickMode = (m: Mode) => {
-    if (m === mode) return;
-    // Cercanías solo existe en Sevilla, Cádiz y Málaga y el metro solo en Málaga (por ahora): se ajusta la zona.
-    if (m === 'train' && !NUCLEOS.some((n) => n.id === nucleo)) setNucleo(DEFAULT_NUCLEO);
-    if (m === 'metro' || m === 'emt') setNucleo('malaga');
+    if (m === mode || !avail(m, nucleo)) return;
     setMode(m);
     setLineFilter(null);
     setSelected(null);
@@ -573,10 +580,37 @@ export default function TransportApp() {
   };
 
   const pickNucleo = (n: string) => {
+    // Si el modo actual no existe en la zona elegida, se pasa al primero que sí.
+    if (!avail(mode, n)) {
+      const m = cfg.modeList.find((x) => avail(x.id, n))?.id;
+      if (m) setMode(m);
+    }
     setNucleo(n);
     setLineFilter(null);
     setSelected(null);
     setQuery('');
+  };
+
+  // Área favorita: se guarda en este navegador (sin cuenta ni cookies de seguimiento) y se abre al entrar.
+  const FAV_KEY = 'muevete:areaFavorita';
+  const [fav, setFav] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const f = localStorage.getItem(FAV_KEY);
+      if (!f || !areas.some((a) => a.id === f)) return;
+      setFav(f);
+      if (f !== nucleo) pickNucleo(f);
+    } catch {}
+    // solo al montar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const toggleFav = () => {
+    const next = fav === nucleo ? null : nucleo;
+    setFav(next);
+    try {
+      if (next) localStorage.setItem(FAV_KEY, next);
+      else localStorage.removeItem(FAV_KEY);
+    } catch {}
   };
 
   const pickStop = useCallback(
@@ -610,10 +644,10 @@ export default function TransportApp() {
     const q = normalize(query.trim());
     if (!q) return {stops: [] as Stop[], lines: [] as Line[]};
     return {
-      stops: modeStops.filter((s) => normalize(s.name).includes(q)).slice(0, 6),
-      lines: modeLines.filter((l) => normalize(l.name).includes(q) || normalize(l.longName ?? '').includes(q) || normalize(l.terminals.join(' ')).includes(q)).slice(0, 5)
+      stops: nucleoStops.filter((s) => normalize(s.name).includes(q)).slice(0, 6),
+      lines: modeLines.filter((l) => l.nucleo === nucleo && (normalize(l.name).includes(q) || normalize(l.longName ?? '').includes(q) || normalize(l.terminals.join(' ')).includes(q))).slice(0, 5)
     };
-  }, [query, modeStops, modeLines]);
+  }, [query, nucleoStops, modeLines, nucleo]);
 
   const nearby = useMemo(() => {
     let origin: {lat: number; lon: number} | null = user;
@@ -648,26 +682,18 @@ export default function TransportApp() {
       {!mapReady && <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted">{t('loading')}</p>}
 
       {/* Controles superiores */}
-      <div className={`absolute left-0 right-0 top-0 z-10 space-y-2 p-3 transition-[left] duration-200 md:right-auto md:w-[26rem] ${selected && tab === 'map' ? 'md:left-[23rem]' : ''} ${tab === 'nearby' ? 'max-md:bg-paper' : ''}`}>
-        <div role="group" aria-label={t('modeSwitch')} className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm">
-          {(['train', 'metro', 'emt', 'bus'] as const)
-            // Metro y EMT son servicios de una sola ciudad: el botón solo aparece cuando la zona elegida los tiene.
-            .filter((m) => m === mode || (m === 'metro' ? METRO_AREAS : m === 'emt' ? EMT_AREAS : [{id: nucleo}]).some((a) => a.id === nucleo))
-            .map((m) => (
-            <button
-              key={m}
-              onClick={() => pickMode(m)}
-              aria-pressed={mode === m}
-              disabled={m === 'train' && !NUCLEOS.some((n) => n.id === nucleo)}
-              title={m === 'train' && !NUCLEOS.some((n) => n.id === nucleo) ? t('noTrain') : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
-            >
-              {m === 'train' ? <TrainFront size={14} aria-hidden /> : m === 'metro' ? <TramFront size={14} aria-hidden /> : <BusFront size={14} aria-hidden />} {m === 'train' ? t('modeTrain') : m === 'metro' ? t('modeMetro') : m === 'emt' ? t('modeEmt') : t('modeBus')}
-            </button>
-          ))}
-        </div>
+      <div className={`absolute left-0 right-0 top-0 z-10 space-y-2 p-3 transition-[left] duration-200 md:right-auto md:w-[29rem] ${selected && tab === 'map' ? 'md:left-[23rem]' : ''} ${tab === 'nearby' ? 'max-md:bg-paper' : ''}`}>
         <div role="group" aria-label={t('modes')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide md:flex-wrap md:overflow-visible">
-          {regions.map((n) => (
+          <button
+            onClick={toggleFav}
+            aria-pressed={fav === nucleo}
+            aria-label={fav === nucleo ? 'Quitar como área favorita' : 'Usar esta área al entrar'}
+            title={fav === nucleo ? 'Es tu área favorita: se abre al entrar. Pulsa para quitarla' : 'Usar esta área como favorita: se abrirá siempre al entrar'}
+            className={`inline-flex shrink-0 items-center rounded-full border p-1.5 shadow-sm ${fav === nucleo ? 'border-amber-400 bg-amber-50 text-amber-600' : 'border-border bg-surface text-muted hover:bg-paper'}`}
+          >
+            <Star size={14} aria-hidden fill={fav === nucleo ? 'currentColor' : 'none'} />
+          </button>
+          {areas.map((n) => (
             <button
               key={n.id}
               onClick={() => pickNucleo(n.id)}
@@ -675,6 +701,20 @@ export default function TransportApp() {
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold shadow-sm ${nucleo === n.id ? 'border-junta bg-junta text-white' : 'border-border bg-surface hover:bg-paper'}`}
             >
               {n.name}
+            </button>
+          ))}
+        </div>
+        <div role="group" aria-label={t('modeSwitch')} className="flex w-full flex-nowrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm md:w-fit">
+          {cfg.modeList.map(({id: m, name: modeName}) => (
+            <button
+              key={m}
+              onClick={() => pickMode(m)}
+              aria-pressed={mode === m}
+              disabled={!avail(m, nucleo)}
+              title={!avail(m, nucleo) ? t('noService') : undefined}
+              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold sm:flex-none sm:gap-1.5 sm:px-3 sm:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
+            >
+              {m === 'train' ? <TrainFront size={14} aria-hidden className="hidden sm:block" /> : m === 'metro' ? <TramFront size={14} aria-hidden className="hidden sm:block" /> : <BusFront size={14} aria-hidden className="hidden sm:block" />} {modeName}
             </button>
           ))}
         </div>

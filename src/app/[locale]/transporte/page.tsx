@@ -6,6 +6,7 @@ import TransportApp from '@/components/transport/TransportApp';
 import {SITE} from '@/config/site';
 import {getMeta} from '@/lib/data';
 import {getBusMeta} from '@/lib/consorcios';
+import {getRegionsConfig} from '@/lib/regions';
 
 type Props = {params: Promise<{locale: string}>};
 
@@ -29,6 +30,7 @@ export default async function TransportePage({params}: Props) {
   const t = await getTranslations({locale, namespace: 'Page'});
   const nav = await getTranslations({locale, namespace: 'Nav'});
   const meta = await getTranslations({locale, namespace: 'Meta'});
+  const regions = await getRegionsConfig();
   const feed = getMeta();
   const busFeed = getBusMeta();
   const url = `${SITE.url}/${locale}/transporte`;
@@ -58,7 +60,7 @@ export default async function TransportePage({params}: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
       <SiteHeader locale={locale} />
       <main id="contenido">
-        <TransportApp />
+        <TransportApp regions={regions} />
         <div id="map-info" className="mx-auto max-w-3xl px-5 py-10">
           <header>
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-brand">{t('eyebrow')}</p>

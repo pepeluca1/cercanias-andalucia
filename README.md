@@ -1,4 +1,4 @@
-# Transporte Andalucía
+# Muévete por Andalucía
 
 Web con el mismo stack que conocevalencia.es y una única sección, `/es/transporte`:
 Next.js (App Router, RSC) · Tailwind CSS 4 · next-intl · MapLibre GL + OpenFreeMap · Lucide · JSON-LD · manifest PWA · llms.txt · listo para Vercel.
@@ -48,3 +48,30 @@ Fuente horarios: `https://datosabiertos.malaga.eu/recursos/transporte/EMT/lineas
     python3 -I scripts/build_emt_malaga.py gtfs_emt data/emt      # requiere pandas
 Tiempo real (posiciones, sin retrasos por parada): CSV `.../EMT/EMTlineasUbicaciones/lineasyubicaciones.csv`, actualizado cada minuto, leído en servidor por `/api/emt/vehicles` (caché 20 s). Se enlaza con el GTFS por `codLinea` = nombre corto de la línea.
 API: `/api/emt/stops`, `/api/emt/lines`, `/api/emt/geometry`, `/api/emt/vehicles`, `/api/emt/stops/{id}/departures`.
+
+## Back-office (`/admin`)
+Panel privado para un único administrador: activar/desactivar, ordenar y renombrar las zonas de cada modo (Cercanías, Metro, Urbano, Metropolitano). **No permite crear ni borrar zonas**: las zonas válidas están en `src/lib/types.ts` y se cargan en la base de datos con el seed.
+
+Pila: Neon Postgres + Drizzle (`src/db`), Better Auth (correo + contraseña + 2FA TOTP obligatorio, registro público desactivado, límite de intentos), Server Actions + Zod, dnd-kit.
+
+### Puesta en marcha
+1. Crea una base de datos en Neon (desde el Marketplace de Vercel o en neon.tech) y copia su cadena de conexión *pooled*.
+2. Copia `.env.example` a `.env.local` y rellénalo (`DATABASE_URL`, `BETTER_AUTH_SECRET` con `openssl rand -base64 32`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`).
+3. `npm install`, y después:
+
+        npm run db:migrate     # crea las tablas
+        npm run db:seed        # carga las zonas (idempotente: nunca pisa nombres, orden ni estado ya editados)
+        npm run admin:create   # crea el administrador (ver abajo)
+
+   `admin:create` lee `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres); en PowerShell:
+   `$env:ADMIN_EMAIL='tu@correo.es'; $env:ADMIN_PASSWORD='contraseña larga'; npm run admin:create`. Se niega a crear un segundo usuario.
+4. Entra en `/admin`, inicia sesión y activa el 2FA (QR + códigos de respaldo). Hasta activarlo, solo se ve la pantalla de Seguridad.
+
+### Vercel
+Define en el proyecto las mismas variables (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` = URL pública, `NEXT_PUBLIC_SITE_URL`). Las migraciones y el seed se ejecutan desde tu equipo con `DATABASE_URL` apuntando a la base de producción.
+
+### Cómo funciona con el mapa
+La página pública lee las zonas con `unstable_cache` (etiqueta `regions`, 5 min); al guardar en el back-office se invalida la etiqueta y el cambio se ve al instante. Si la base de datos no responde o falta la configuración, el mapa usa las zonas por defecto del código.
+
+### Añadir una zona nueva
+Añádela a las constantes de `src/lib/types.ts` (`NUCLEOS`, `BUS_AREAS`…) junto con sus datos y ejecuta `npm run db:seed`: solo inserta las que falten.
