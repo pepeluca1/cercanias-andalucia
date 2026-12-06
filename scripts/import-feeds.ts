@@ -121,7 +121,7 @@ async function importFeed(feed: typeof schema.feeds.$inferSelect): Promise<'ok' 
     if (!dir) throw new Error('El zip no contiene un GTFS (falta stops.txt)');
     const built = join(tmp, 'out');
     await mkdir(built);
-    await run('python3', ['-I', join(ROOT, 'scripts', def.converter), dir, built], {timeout: 25 * 60_000, maxBuffer: 20 * 1024 * 1024, cwd: ROOT});
+    await run('python3', ['-I', join(ROOT, 'scripts', def.converter), dir, built, ...(def.args ?? [])], {timeout: 25 * 60_000, maxBuffer: 20 * 1024 * 1024, cwd: ROOT});
     const meta = JSON.parse(await readFile(join(built, 'meta.json'), 'utf8')) as {from?: string; to?: string; stops?: number; lines?: number};
     if (!meta.stops || !meta.lines) throw new Error('La conversión no generó paradas o líneas');
     if (!force && feed.stops && meta.stops < feed.stops * 0.5) throw new Error(`Caída sospechosa de paradas (${feed.stops} → ${meta.stops}); revisa el feed o usa --force`);
@@ -138,6 +138,8 @@ async function importFeed(feed: typeof schema.feeds.$inferSelect): Promise<'ok' 
 
 async function main() {
   const db = getDb();
+  // Fuentes nuevas del catálogo que aún no tienen fila en la base de datos
+  await db.insert(schema.feeds).values(FEED_DEFS.map((d) => ({key: d.key, name: d.name, sourceUrl: d.defaultSourceUrl}))).onConflictDoNothing();
   const all = await db.select().from(schema.feeds);
   const todo = all.filter((f) => f.enabled && (only === 'all' || f.key === only));
   if (only !== 'all' && !all.some((f) => f.key === only)) throw new Error(`Fuente desconocida: ${only}`);
@@ -151,9 +153,7 @@ async function main() {
       console.log(`${feed.key}: ${status}`);
     } catch (e) {
       failed++;
-      // En errores de procesos externos (Python) lo útil está al final de stderr, no al principio
-      const stderr = (e as {stderr?: string}).stderr?.trim();
-      const msg = clean(stderr ? stderr.split('\n').slice(-3).join(' · ') : e instanceof Error ? e.message : String(e));
+      const msg = clean(e instanceof Error ? e.message : String(e));
       await db.update(schema.importRuns).set({status: 'error', finishedAt: new Date(), message: msg}).where(eq(schema.importRuns.id, r.id));
       await db.update(schema.feeds).set({status: 'error', message: msg, checkedAt: new Date()}).where(eq(schema.feeds.key, feed.key));
       console.error(`${feed.key}: ERROR ${msg}`);

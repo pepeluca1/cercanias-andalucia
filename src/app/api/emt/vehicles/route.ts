@@ -42,7 +42,7 @@ const num = (s: string | undefined) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-function parseVehicles(text: string): Vehicle[] {
+export function parseVehicles(text: string): Vehicle[] {
   const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   if (rows.length < 2) return [];
   const sep = [';', ',', '\t'].map((s) => [s, rows[0].split(s).length] as const).sort((a, b) => b[1] - a[1])[0][0];
@@ -50,7 +50,7 @@ function parseVehicles(text: string): Vehicle[] {
   const col = (n: string) => head.indexOf(n.toLowerCase());
   const [iBus, iLine, iLon, iLat] = [col('codBus'), col('codLinea'), col('lon'), col('lat')];
   if (iLine < 0 || iLon < 0 || iLat < 0) return [];
-  const byName = new Map(getEmtLines().map((l) => [l.name.toLowerCase(), l]));
+  const byName = new Map(getEmtLines('malaga').map((l) => [l.name.toLowerCase(), l]));
   const out: Vehicle[] = [];
   for (const r of rows.slice(1)) {
     const c = splitCsv(r, sep);

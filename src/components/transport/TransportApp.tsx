@@ -114,14 +114,14 @@ function LineBadge({line, lines}: {line: string; lines: Line[]}) {
   );
 }
 
-function useDepartures(stopId: string | null, limit: number, kind?: 'bus' | 'metro' | 'emt') {
+function useDepartures(stopId: string | null, limit: number, kind?: 'bus' | 'metro' | 'emt', area?: string) {
   const [data, setData] = useState<DeparturesResponse | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   useEffect(() => {
     if (!stopId) return;
     let cancelled = false;
     const load = () => {
-      fetch(`/api/${kind === 'bus' ? 'consorcios' : kind === 'metro' ? 'metro' : kind === 'emt' ? 'emt' : 'cercanias'}/stops/${stopId}/departures?limit=${limit}`)
+      fetch(`/api/${kind === 'bus' ? 'consorcios' : kind === 'metro' ? 'metro' : kind === 'emt' ? 'emt' : 'cercanias'}/stops/${stopId}/departures?limit=${limit}${kind === 'metro' || kind === 'emt' ? `&area=${area ?? 'malaga'}` : ''}`)
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d: DeparturesResponse) => !cancelled && (setData(d), setState('idle')))
         .catch(() => !cancelled && setState('error'));
@@ -168,7 +168,7 @@ function DepartureRows({data, lines, lineFilter}: {data: DeparturesResponse; lin
 function StopPanel({stop, lines, onClose, lineFilter}: {stop: Stop; lines: Line[]; onClose: () => void; lineFilter: string | null}) {
   const t = useTranslations('Stop');
   const m = useTranslations('Map');
-  const {data, state} = useDepartures(stop.id, 8, stop.kind);
+  const {data, state} = useDepartures(stop.id, 8, stop.kind, stop.nucleo);
   return (
     <section aria-label={stop.name} className="rounded-2xl border border-border bg-surface p-4 shadow-lg md:h-full md:overflow-y-auto md:rounded-none md:border-0 md:border-r md:p-5 md:shadow-xl">
       <div className="flex items-start justify-between gap-3">
@@ -205,7 +205,7 @@ function StopPanel({stop, lines, onClose, lineFilter}: {stop: Stop; lines: Line[
         {state === 'error' && !data && <p className="py-3 text-sm text-muted">{t('error')}</p>}
         {data && <DepartureRows data={data} lines={lines} lineFilter={lineFilter} />}
       </div>
-      <p className="mt-2 text-[11px] text-muted">{data?.realtimeOk ? t('realtimeNote') : stop.kind === 'bus' ? t('busNote') : stop.kind === 'metro' ? t('metroNote') : stop.kind === 'emt' ? t('emtNote') : t('scheduleNote')}</p>
+      <p className="mt-2 text-[11px] text-muted">{data?.realtimeOk ? t('realtimeNote') : stop.kind === 'bus' ? t('busNote') : stop.kind === 'metro' ? t('metroNote') : stop.kind === 'emt' ? t(stop.nucleo === 'malaga' ? 'emtLiveNote' : 'emtNote') : t('scheduleNote')}</p>
     </section>
   );
 }
@@ -213,7 +213,7 @@ function StopPanel({stop, lines, onClose, lineFilter}: {stop: Stop; lines: Line[
 function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; lines: Line[]; onPick: (s: Stop) => void}) {
   const t = useTranslations('Nearby');
   const st = useTranslations('Stop');
-  const {data} = useDepartures(stop.id, 3, stop.kind);
+  const {data} = useDepartures(stop.id, 3, stop.kind, stop.nucleo);
   return (
     <li className="rounded-xl border border-border bg-surface p-3">
       <button onClick={() => onPick(stop)} className="flex w-full items-center justify-between gap-2 text-left">
@@ -246,13 +246,11 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [stops, setStops] = useState<Stop[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
-  const [metroStops, setMetroStops] = useState<Stop[]>([]);
-  const [metroLines, setMetroLines] = useState<Line[]>([]);
+  const [metroData, setMetroData] = useState<Record<string, {stops: Stop[]; lines: Line[]}>>({});
   const [busStops, setBusStops] = useState<Stop[]>([]);
   const [busLines, setBusLines] = useState<Line[]>([]);
-  const [emtStops, setEmtStops] = useState<Stop[]>([]);
-  const [emtLines, setEmtLines] = useState<Line[]>([]);
-  const [emtGeo, setEmtGeo] = useState<Record<string, [number, number][][]> | null>(null);
+  const [emtData, setEmtData] = useState<Record<string, {stops: Stop[]; lines: Line[]}>>({});
+  const [emtGeoByArea, setEmtGeoByArea] = useState<Record<string, Record<string, [number, number][][]>>>({});
   const [emtVehicles, setEmtVehicles] = useState<{id: string; lat: number; lon: number; line: string}[]>([]);
   const [busGeo, setBusGeo] = useState<Record<string, Record<string, [number, number][][]>>>({});
   const [nucleo, setNucleo] = useState<string>(initialArea);
@@ -273,35 +271,37 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
     });
   }, []);
 
-  // Metro de Málaga: se carga la primera vez que se activa el modo
+  // Metro y urbano: se cargan los datos del área elegida la primera vez que se activa el modo
   useEffect(() => {
-    if (mode !== 'metro' || metroStops.length) return;
-    Promise.all([fetch('/api/metro/stops').then((r) => r.json()), fetch('/api/metro/lines').then((r) => r.json())]).then(([s, l]) => {
-      setMetroStops(s.map((x: Stop) => ({...x, kind: 'metro' as const})));
-      setMetroLines(l.map((x: Line) => ({...x, kind: 'metro' as const})));
-    });
-  }, [mode, metroStops.length]);
-
-  // EMT Málaga: paradas y líneas al activar el modo; el trazado, al elegir una línea
-  useEffect(() => {
-    if (mode !== 'emt' || emtStops.length) return;
-    Promise.all([fetch('/api/emt/stops').then((r) => r.json()), fetch('/api/emt/lines').then((r) => r.json())]).then(([s, l]) => {
-      setEmtStops(s.map((x: Stop) => ({...x, kind: 'emt' as const})));
-      setEmtLines(l.map((x: Line) => ({...x, kind: 'emt' as const})));
-    });
-  }, [mode, emtStops.length]);
-
-  useEffect(() => {
-    if (mode !== 'emt' || !lineFilter || emtGeo) return;
-    fetch('/api/emt/geometry')
-      .then((r) => r.json())
-      .then(setEmtGeo)
+    if (mode !== 'metro' || metroData[nucleo] || !avail('metro', nucleo)) return;
+    Promise.all([fetch(`/api/metro/stops?area=${nucleo}`).then((r) => r.json()), fetch(`/api/metro/lines?area=${nucleo}`).then((r) => r.json())])
+      .then(([s, l]) => setMetroData((p) => ({...p, [nucleo]: {stops: s.map((x: Stop) => ({...x, kind: 'metro' as const})), lines: l.map((x: Line) => ({...x, kind: 'metro' as const}))}})))
       .catch(() => {});
-  }, [mode, lineFilter, emtGeo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, nucleo, metroData]);
+
+  useEffect(() => {
+    if (mode !== 'emt' || emtData[nucleo] || !avail('emt', nucleo)) return;
+    Promise.all([fetch(`/api/emt/stops?area=${nucleo}`).then((r) => r.json()), fetch(`/api/emt/lines?area=${nucleo}`).then((r) => r.json())])
+      .then(([s, l]) => setEmtData((p) => ({...p, [nucleo]: {stops: s.map((x: Stop) => ({...x, kind: 'emt' as const})), lines: l.map((x: Line) => ({...x, kind: 'emt' as const}))}})))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, nucleo, emtData]);
+
+  useEffect(() => {
+    if (mode !== 'emt' || !lineFilter || emtGeoByArea[nucleo]) return;
+    fetch(`/api/emt/geometry?area=${nucleo}`)
+      .then((r) => r.json())
+      .then((g) => setEmtGeoByArea((p) => ({...p, [nucleo]: g})))
+      .catch(() => {});
+  }, [mode, nucleo, lineFilter, emtGeoByArea]);
 
   // Autobuses en tiempo real de la EMT (cada 20 s)
   useEffect(() => {
-    if (mode !== 'emt') return;
+    if (mode !== 'emt' || nucleo !== 'malaga') {
+      setEmtVehicles([]);
+      return;
+    }
     let off = false;
     const load = () =>
       fetch('/api/emt/vehicles')
@@ -314,7 +314,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
       off = true;
       clearInterval(t);
     };
-  }, [mode]);
+  }, [mode, nucleo]);
 
   // Autobuses de la Red de Consorcios: se cargan la primera vez que se activa el modo
   useEffect(() => {
@@ -370,6 +370,11 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
     };
   }, [nucleo, mode]);
 
+  const metroStops = useMemo(() => Object.values(metroData).flatMap((d) => d.stops), [metroData]);
+  const metroLines = useMemo(() => Object.values(metroData).flatMap((d) => d.lines), [metroData]);
+  const emtStops = useMemo(() => Object.values(emtData).flatMap((d) => d.stops), [emtData]);
+  const emtLines = useMemo(() => Object.values(emtData).flatMap((d) => d.lines), [emtData]);
+  const emtGeo = emtGeoByArea[nucleo] ?? null;
   const regions = cfg[mode];
   const avail = (m: Mode, id: string) => cfg[m].some((r) => r.id === id);
   const areas = cfg.areaList;

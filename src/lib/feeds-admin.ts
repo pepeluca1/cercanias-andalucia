@@ -1,7 +1,7 @@
 import {desc, eq, gt, and} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb, schema} from '@/db';
-import {FEED_KEYS} from './feeds-config';
+import {FEED_DEFS, FEED_KEYS} from './feeds-config';
 
 const {feeds, importRuns, auditLog} = schema;
 export type Actor = {id: string; email: string};
@@ -35,6 +35,8 @@ export interface RunRow {
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 export async function listFeeds(): Promise<FeedAdminRow[]> {
+  // Fuentes nuevas del catálogo aún sin fila: se crean para poder configurarlas desde el panel
+  await getDb().insert(feeds).values(FEED_DEFS.map((d) => ({key: d.key, name: d.name, sourceUrl: d.defaultSourceUrl}))).onConflictDoNothing();
   const rows = await getDb().select().from(feeds);
   return FEED_KEYS.flatMap((k) => rows.filter((r) => r.key === k)).map((r) => ({
     key: r.key, name: r.name, enabled: r.enabled, napDatasetId: r.napDatasetId, sourceUrl: r.sourceUrl,

@@ -70,5 +70,13 @@ export const BUS_AREAS: {id: string; name: string}[] = [
   {id: 'huelva', name: 'Costa de Huelva'}
 ];
 
-export const METRO_AREAS: {id: string; name: string}[] = [{id: 'malaga', name: 'Málaga'}];
-export const EMT_AREAS: {id: string; name: string}[] = [{id: 'malaga', name: 'Málaga'}];
+/** Áreas con datos de metro y de urbano (hay una carpeta data/<modo>/<área>). */
+export const METRO_AREAS: {id: string; name: string}[] = [
+  {id: 'sevilla', name: 'Sevilla'},
+  {id: 'granada', name: 'Granada'},
+  {id: 'malaga', name: 'Málaga'}
+];
+export const EMT_AREAS: {id: string; name: string}[] = [
+  {id: 'sevilla', name: 'Sevilla'},
+  {id: 'malaga', name: 'Málaga'}
+];

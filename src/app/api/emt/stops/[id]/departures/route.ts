@@ -1,12 +1,14 @@
 import {NextResponse, type NextRequest} from 'next/server';
-import {EMT_MUL, getEmtDepartures, getEmtMeta, getEmtStops} from '@/lib/emt';
+import {EMT_MUL, getEmtDepartures, getEmtMeta, getEmtStops, hasEmtArea} from '@/lib/emt';
 import {hhmm, madridNow, previousDay} from '@/lib/time';
 import type {Departure, DeparturesResponse} from '@/lib/types';
 
-/** Próximas salidas de una parada de la EMT de Málaga (horario programado del GTFS oficial). */
+/** Próximas salidas de una parada de autobús urbano (horario programado del GTFS oficial). */
 export async function GET(req: NextRequest, ctx: {params: Promise<{id: string}>}) {
   const {id} = await ctx.params;
-  if (!getEmtStops().some((s) => s.id === id)) return NextResponse.json({error: 'Parada no encontrada'}, {status: 404});
+  const area = req.nextUrl.searchParams.get('area') ?? 'malaga';
+  if (!hasEmtArea(area)) return NextResponse.json({error: 'Área sin datos'}, {status: 404});
+  if (!getEmtStops(area).some((s) => s.id === id)) return NextResponse.json({error: 'Parada no encontrada'}, {status: 404});
 
   const q = req.nextUrl.searchParams;
   const limit = Math.min(20, Math.max(1, Number(q.get('limit')) || 8));
@@ -14,8 +16,8 @@ export async function GET(req: NextRequest, ctx: {params: Promise<{id: string}>}
   const m = q.get('at')?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
   if (m) now = {date: m[1], minutes: Number(m[2]) * 60 + Number(m[3])};
 
-  const meta = getEmtMeta();
-  const data = getEmtDepartures();
+  const meta = getEmtMeta(area);
+  const data = getEmtDepartures(area);
   const out: Departure[] = [];
   // Los servicios de madrugada se codifican como 24:xx, 25:xx… del día anterior.
   for (const [date, offset] of [[previousDay(now.date), 1440], [now.date, 0]] as const) {

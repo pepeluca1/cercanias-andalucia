@@ -57,8 +57,9 @@
     "delayed": "Retraso de {count} min",
     "onTime": "En hora",
     "busNote": "Horario programado de la Red de Consorcios de Transporte de Andalucía. No incluye retrasos ni incidencias, y en festivos puede mostrar servicios que no circulan.",
-    "metroNote": "Horario programado de Metro de Málaga (GTFS oficial). No incluye retrasos ni incidencias.",
-    "emtNote": "Horario programado de la EMT de Málaga (GTFS oficial). No incluye retrasos ni incidencias; los autobuses del mapa se actualizan cada minuto."
+    "metroNote": "Horario programado del metro (GTFS oficial). No incluye retrasos ni incidencias.",
+    "emtNote": "Horario programado del autobús urbano (GTFS oficial). No incluye retrasos ni incidencias.",
+    "emtLiveNote": "Horario programado de la EMT de Málaga (GTFS oficial). No incluye retrasos ni incidencias; los autobuses del mapa se actualizan cada minuto."
   },
   "Nearby": {
     "title": "Cerca de ti",
