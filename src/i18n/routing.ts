@@ -1,8 +1,8 @@
 import {defineRouting} from 'next-intl/routing';
 
-// Un solo idioma por ahora; añadir más (ca, en...) es crear su messages/<loc>.json y listarlo aquí.
+// Idiomas disponibles. Añadir otro es crear messages/<loc>.json y listarlo aquí (y su nombre en Lang).
 export const routing = defineRouting({
-  locales: ['es'],
+  locales: ['es', 'en'],
   defaultLocale: 'es',
   localePrefix: 'always'
 });

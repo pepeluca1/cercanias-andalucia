@@ -682,7 +682,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
     <section aria-label={t('modes')} className="relative h-[calc(100dvh-3.5rem)] min-h-[520px] w-full overflow-hidden bg-border/40">
       <div className={`absolute inset-0 ${tab === 'nearby' ? 'max-md:invisible' : ''}`}>
         {/* El CSS de MapLibre (sin capa) fuerza position:relative en .maplibregl-map y pisa a Tailwind: por eso el contenedor es un div interior con tamaño explícito. */}
-        <div ref={mapEl} style={{width: '100%', height: '100%'}} aria-label="Mapa" />
+        <div ref={mapEl} style={{width: '100%', height: '100%'}} aria-label={t('mapLabel')} />
       </div>
       {!mapReady && <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted">{t('loading')}</p>}
 
@@ -694,7 +694,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
             <select
               value={nucleo}
               onChange={(e) => pickNucleo(e.target.value)}
-              aria-label="Área de transporte"
+              aria-label={t('areaLabel')}
               className="w-full appearance-none rounded-xl border border-border bg-surface py-2.5 pl-9 pr-9 text-sm font-semibold shadow-sm outline-none focus:ring-2 focus:ring-junta/40"
             >
               {areas.map((n) => (
@@ -708,8 +708,8 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
           <button
             onClick={toggleFav}
             aria-pressed={fav === nucleo}
-            aria-label={fav === nucleo ? 'Quitar como área favorita' : 'Usar esta área al entrar'}
-            title={fav === nucleo ? 'Es tu área favorita: se abre al entrar. Pulsa para quitarla' : 'Usar esta área como favorita: se abrirá siempre al entrar'}
+            aria-label={fav === nucleo ? t('favRemoveLabel') : t('favAddLabel')}
+            title={fav === nucleo ? t('favRemoveTitle') : t('favAddTitle')}
             className={`inline-flex shrink-0 items-center rounded-xl border p-2.5 shadow-sm ${fav === nucleo ? 'border-amber-400 bg-amber-50 text-amber-600' : 'border-border bg-surface text-muted hover:bg-paper'}`}
           >
             <Star size={16} aria-hidden fill={fav === nucleo ? 'currentColor' : 'none'} />

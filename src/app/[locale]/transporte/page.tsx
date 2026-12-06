@@ -8,6 +8,10 @@ import {getMeta} from '@/lib/data';
 import {getBusMeta} from '@/lib/consorcios';
 import {getRegionsConfig} from '@/lib/regions';
 
+import {routing} from '@/i18n/routing';
+import {localizeRegions} from '@/lib/regions-i18n';
+
+const OG_LOCALE: Record<string, string> = {es: 'es_ES', en: 'en_GB'};
 type Props = {params: Promise<{locale: string}>};
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
@@ -17,8 +21,8 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   return {
     title: t('title'),
     description: t('description'),
-    alternates: {canonical: url, languages: {es: url, 'x-default': url}},
-    openGraph: {title: t('title'), description: t('description'), url, siteName: SITE.name, locale: 'es_ES', type: 'website'},
+    alternates: {canonical: url, languages: {...Object.fromEntries(routing.locales.map((l) => [l, `${SITE.url}/${l}/transporte`])), 'x-default': `${SITE.url}/${routing.defaultLocale}/transporte`}},
+    openGraph: {title: t('title'), description: t('description'), url, siteName: SITE.name, locale: OG_LOCALE[locale] ?? 'es_ES', alternateLocale: routing.locales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]), type: 'website'},
     twitter: {card: 'summary_large_image', title: t('title'), description: t('description')}
   };
 }
@@ -30,7 +34,8 @@ export default async function TransportePage({params}: Props) {
   const t = await getTranslations({locale, namespace: 'Page'});
   const nav = await getTranslations({locale, namespace: 'Nav'});
   const meta = await getTranslations({locale, namespace: 'Meta'});
-  const regions = await getRegionsConfig();
+  const names = await getTranslations({locale, namespace: 'Names'});
+  const regions = localizeRegions(await getRegionsConfig(), (k) => names.raw(k) as string | undefined, locale);
   const feed = getMeta();
   const busFeed = getBusMeta();
   const url = `${SITE.url}/${locale}/transporte`;
@@ -87,6 +92,7 @@ export default async function TransportePage({params}: Props) {
               <p className="mt-3 text-muted">{t('cadiz')}</p>
               <p className="mt-3 text-muted">{t('malaga')}</p>
               <p className="mt-3 text-muted">{t('bus')}</p>
+              <p className="mt-3 text-muted">{t('metros')}</p>
             </section>
             <section>
               <h2 className="font-display text-2xl font-bold tracking-tight">{t('dataTitle')}</h2>

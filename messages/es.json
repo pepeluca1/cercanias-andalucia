@@ -1,14 +1,16 @@
 {
   "Meta": {
-    "title": "Transporte público en Andalucía: Cercanías y autobuses de los consorcios · Mapa y horarios",
-    "description": "Mapa del transporte público de Andalucía: Cercanías de Sevilla, Cádiz y Málaga con tiempo real de Renfe, y autobuses de los nueve consorcios metropolitanos con sus próximas salidas. Gratis y sin registro."
+    "title": "Transporte público en Andalucía: Cercanías, metro y autobuses · Mapa y horarios",
+    "description": "Mapa del transporte público de Andalucía: Cercanías con tiempo real de Renfe, metro de Sevilla, Málaga y Granada, autobuses urbanos de Sevilla y Málaga, y los nueve consorcios metropolitanos con sus próximas salidas. Gratis y sin registro."
   },
   "Nav": {
     "skip": "Saltar al contenido",
     "home": "Inicio",
     "transport": "Transporte",
     "menu": "Menú",
-    "primary": "Navegación principal"
+    "primary": "Navegación principal",
+    "cinema": "Cartelera",
+    "events": "Eventos"
   },
   "Map": {
     "loading": "Cargando mapa…",
@@ -35,7 +37,13 @@
     "noTrain": "No hay Cercanías en esta zona",
     "modeMetro": "Metro",
     "noService": "Sin este servicio en la zona elegida",
-    "modeEmt": "Urbano"
+    "modeEmt": "Urbano",
+    "mapLabel": "Mapa",
+    "areaLabel": "Área de transporte",
+    "favRemoveLabel": "Quitar como área favorita",
+    "favRemoveTitle": "Es tu área favorita: se abre al entrar. Pulsa para quitarla",
+    "favAddLabel": "Usar esta área al entrar",
+    "favAddTitle": "Usar esta área como favorita: se abrirá siempre al entrar"
   },
   "Stop": {
     "nextDepartures": "Próximas salidas",
@@ -73,21 +81,22 @@
   },
   "Page": {
     "eyebrow": "Transporte",
-    "h1": "Transporte público de Andalucía: Cercanías y autobuses metropolitanos",
-    "lead": "El mapa reúne las 10 líneas y 86 estaciones de Cercanías de Sevilla, Cádiz y Málaga, con horarios y tiempo real de Renfe, y más de 5.000 paradas y 400 líneas de autobús de los nueve consorcios de transporte metropolitano. Toca una parada para ver sus próximas salidas. Es gratis, no necesita registro y funciona en el móvil.",
+    "h1": "Transporte público de Andalucía: Cercanías, metro y autobuses",
+    "lead": "El mapa reúne las 10 líneas y 86 estaciones de Cercanías de Sevilla, Cádiz y Málaga, con horarios y tiempo real de Renfe; el metro de Sevilla, Málaga y Granada; los autobuses urbanos de Sevilla (TUSSAM) y Málaga (EMT); y más de 5.000 paradas y 400 líneas de los nueve consorcios de transporte metropolitano. Toca una parada para ver sus próximas salidas. Es gratis, no necesita registro y funciona en el móvil.",
     "chips": [
       "Cercanías con tiempo real",
+      "Metro de Sevilla, Málaga y Granada",
+      "Urbano de Sevilla y Málaga",
       "9 consorcios de autobús",
-      "5.000+ paradas",
       "Datos abiertos"
     ],
     "howTitle": "Cómo usar el mapa",
-    "how1": "Elige Cercanías, Metropolitano (consorcios) o, en Málaga, Metro o Urbano (EMT), y después una zona (núcleo o área metropolitana): el mapa se centra en su red. Toca una estación o parada para ver las líneas que paran y las próximas salidas. Si eliges una línea, ves su recorrido de principio a fin.",
+    "how1": "Elige primero el área (Sevilla, Málaga, Granada…) y después el modo: Cercanías, Metro, Urbano o Metropolitano; solo aparecen los que existen en esa área. El mapa se centra en su red. Toca una estación o parada para ver las líneas que paran y las próximas salidas. Si eliges una línea, ves su recorrido de principio a fin. Con la estrella puedes marcar tu área favorita para que se abra al entrar.",
     "how2": "Con el buscador encuentras una estación, una parada o una línea por su nombre o código (C1, M-106…). En el móvil, la pestaña «Cerca de ti» lista las paradas más próximas con sus siguientes salidas.",
     "nucleosTitle": "Qué cubre el mapa",
     "sevilla": "Sevilla: líneas C1 (Lebrija–Lora del Río), C2 (Santa Justa–Cartuja), C3 (Santa Justa–Cazalla-Constantina), C4 (circular desde Santa Justa) y C5 (Benacazón–Dos Hermanas), con Santa Justa como estación principal.",
     "cadiz": "Cádiz: la C1 une Cádiz con el aeropuerto de Jerez, la C1a conecta Las Aletas con la Universidad de Cádiz y la T1 cubre el eje de la bahía hasta Pelagatos.",
-    "malaga": "Málaga: la C1 une Málaga-Centro Alameda con Fuengirola por la costa y la C2 llega hasta Álora, en el Valle del Guadalhorce. El Metro de Málaga, con sus líneas L1 (Andalucía Tech–Atarazanas) y L2 (Palacio de los Deportes–Guadalmedina), tiene su propio modo en el mapa.",
+    "malaga": "Málaga: la C1 une Málaga-Centro Alameda con Fuengirola por la costa y la C2 llega hasta Álora, en el Valle del Guadalhorce. El Metro de Málaga (L1 y L2) y los autobuses urbanos de la EMT, con la posición de los vehículos en tiempo real, tienen su propio modo.",
     "dataTitle": "De dónde salen los datos",
     "data1": "Las estaciones, líneas y horarios de Cercanías proceden de los datos abiertos de Renfe (GTFS); retrasos, supresiones, posición de los trenes y avisos se leen de su feed en tiempo real (GTFS-RT). Los autobuses usan el GTFS de la Red de Consorcios de Transporte de Andalucía, que es horario programado: no incluye retrasos ni incidencias.",
     "data2": "El mapa base es de OpenStreetMap, servido por OpenFreeMap. El horario de Cercanías cubre del {from} al {to} y el de autobuses del {busFrom} al {busTo}; fuera de esos rangos se actualiza con la siguiente publicación.",
@@ -95,11 +104,11 @@
     "faq": [
       {
         "q": "¿Qué transporte público cubre este mapa?",
-        "a": "Las Cercanías de Renfe en Sevilla (C1 a C5), Cádiz (C1, C1a y T1) y Málaga (C1 y C2), el Metro de Málaga (L1 y L2), los autobuses urbanos de la EMT de Málaga (con posición en tiempo real) y los autobuses de los nueve consorcios metropolitanos de Andalucía. No incluye otros metros, tranvías ni autobuses urbanos de otras ciudades."
+        "a": "Las Cercanías de Renfe en Sevilla (C1 a C5), Cádiz (C1, C1a y T1) y Málaga (C1 y C2), el metro de Sevilla, Málaga y Granada, los autobuses urbanos de TUSSAM (Sevilla) y de la EMT de Málaga (con posición en tiempo real) y los autobuses de los nueve consorcios metropolitanos de Andalucía. No incluye los tranvías ni los autobuses urbanos de otras ciudades."
       },
       {
         "q": "¿Las salidas son en tiempo real?",
-        "a": "En Cercanías sí, cuando el feed de Renfe está disponible: se muestran retrasos, supresiones, la posición de los trenes y los avisos. En autobús son las del horario programado del consorcio, sin tiempo real. Si Renfe no responde, se muestra el horario teórico y se indica en el panel."
+        "a": "En Cercanías sí, cuando el feed de Renfe está disponible: se muestran retrasos, supresiones, la posición de los trenes y los avisos. En metro y autobús son las del horario programado, sin tiempo real (salvo la posición de los autobuses de la EMT de Málaga). Si Renfe no responde, se muestra el horario teórico y se indica en el panel."
       },
       {
         "q": "¿Por qué un autobús puede aparecer en un festivo en que no circula?",
@@ -114,13 +123,58 @@
         "a": "No. El mapa es gratuito, no requiere cuenta y se abre directamente en el navegador, también en el móvil."
       }
     ],
-    "bus": "Autobuses metropolitanos: las áreas de Sevilla, Bahía de Cádiz, Granada, Málaga, Campo de Gibraltar, Almería, Jaén, Córdoba y Costa de Huelva. No incluye metro, tranvía ni autobuses urbanos municipales; los de Málaga (EMT) tienen su propio modo."
+    "bus": "Autobuses metropolitanos: las áreas de Sevilla, Bahía de Cádiz, Granada, Málaga, Campo de Gibraltar, Almería, Jaén, Córdoba y Costa de Huelva.",
+    "metros": "Metro y urbano: el Metro de Sevilla (línea 1), el Metro de Granada (línea 1), el Metro de Málaga y los autobuses urbanos de TUSSAM (Sevilla) y de la EMT (Málaga). Son horarios programados."
   },
   "Footer": {
-    "note": "Datos abiertos de Renfe Cercanías, de Metro de Málaga, de la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y de la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a Renfe, Metro de Málaga, EMT ni a la Junta de Andalucía.",
+    "note": "Datos abiertos de Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a ninguna de estas entidades.",
     "updates": "Fuentes de datos y fecha de actualización",
     "updated": "actualizado el {date}",
     "processed": "Datos procesados (convertidos y simplificados por este proyecto) a partir de datos abiertos del Punto de Acceso Nacional de Transporte Multimodal del Ministerio de Transportes y Movilidad Sostenible (MITRAMS).",
     "copyright": "© {year} Muévete por Andalucía"
+  },
+  "Lang": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  },
+  "Names": {
+    "modes": {
+      "train": "Cercanías",
+      "metro": "Metro",
+      "emt": "Urbano",
+      "bus": "Metropolitano"
+    },
+    "areas": {
+      "sevilla": "Sevilla",
+      "cadiz": "Bahía de Cádiz",
+      "granada": "Granada",
+      "malaga": "Málaga",
+      "gibraltar": "Campo de Gibraltar",
+      "almeria": "Almería",
+      "jaen": "Jaén",
+      "cordoba": "Córdoba",
+      "huelva": "Costa de Huelva"
+    }
+  },
+  "Cinema": {
+    "title": "Cartelera de cine en Andalucía",
+    "description": "Cartelera de cine en Andalucía: películas y horarios por ciudad. Próximamente.",
+    "eyebrow": "Cartelera",
+    "h1": "Cartelera de cine en Andalucía",
+    "lead": "Aquí encontrarás las películas en cartel y sus horarios por ciudad.",
+    "emptyTitle": "Próximamente",
+    "empty": "Esta sección aún no tiene contenido. Estamos preparándola.",
+    "back": "Ver el mapa de transporte"
+  },
+  "Events": {
+    "title": "Eventos en Andalucía",
+    "description": "Agenda de eventos en Andalucía: conciertos, teatro, deportes y fiestas por ciudad. Próximamente.",
+    "eyebrow": "Eventos",
+    "h1": "Eventos en Andalucía",
+    "lead": "Aquí encontrarás la agenda de conciertos, teatro, deporte y fiestas de tu ciudad.",
+    "emptyTitle": "Próximamente",
+    "empty": "Esta sección aún no tiene contenido. Estamos preparándola.",
+    "back": "Ver el mapa de transporte"
   }
 }

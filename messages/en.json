@@ -1,0 +1,180 @@
+{
+  "Meta": {
+    "title": "Public transport in Andalusia: commuter rail, metro and buses · Map and timetables",
+    "description": "Map of public transport in Andalusia: Renfe Cercanías commuter rail with real-time data, the Seville, Málaga and Granada metros, urban buses in Seville and Málaga, and the nine metropolitan consortia with their next departures. Free, no sign-up."
+  },
+  "Nav": {
+    "skip": "Skip to content",
+    "home": "Home",
+    "transport": "Transport",
+    "menu": "Menu",
+    "primary": "Main navigation",
+    "cinema": "Cinema",
+    "events": "Events"
+  },
+  "Map": {
+    "loading": "Loading map…",
+    "modes": "Commuter rail area",
+    "lines": "Lines",
+    "allLines": "All",
+    "search": "Station or line",
+    "searchTitle": "Search",
+    "searchHint": "Type the name of a station or a line (C1, C2…).",
+    "searchNoResults": "Nothing for “{q}”. Try another name.",
+    "searchStops": "Stations",
+    "searchLines": "Lines",
+    "close": "Close",
+    "locate": "My location",
+    "locateDenied": "Could not get your location. Check your browser permissions.",
+    "tabMap": "Map",
+    "tabNearby": "Near you",
+    "alertsCount": "{count, plural, one {# Renfe alert} other {# Renfe alerts}}",
+    "modeSwitch": "Type of transport",
+    "modeTrain": "Cercanías",
+    "modeBus": "Metropolitan",
+    "clearLine": "Clear line",
+    "busHint": "{count} bus lines in this area. Search for a line to see its route or tap a stop.",
+    "noTrain": "No Cercanías in this area",
+    "modeMetro": "Metro",
+    "noService": "This service is not available in the chosen area",
+    "modeEmt": "Urban",
+    "mapLabel": "Map",
+    "areaLabel": "Transport area",
+    "favRemoveLabel": "Remove as favourite area",
+    "favRemoveTitle": "This is your favourite area: it opens on entry. Tap to remove it",
+    "favAddLabel": "Use this area on entry",
+    "favAddTitle": "Use this area as your favourite: it will always open on entry"
+  },
+  "Stop": {
+    "nextDepartures": "Next departures",
+    "loading": "Looking for departures…",
+    "empty": "No more departures scheduled today at this station.",
+    "error": "We couldn't load the departures. Please try again in a few seconds.",
+    "outOfRange": "The published timetable runs until {to}. There is no data for this date.",
+    "scheduleBadge": "Official timetable",
+    "scheduleNote": "Times follow Renfe's scheduled timetable: they don't include delays or cancellations on the day.",
+    "towards": "Towards {dest}",
+    "inMinutes": "{count} min",
+    "now": "Now",
+    "accessible": "Accessible station",
+    "notAccessible": "Limited accessibility",
+    "lines": "Lines",
+    "realtimeBadge": "Real time",
+    "realtimeNote": "Real-time data from Renfe (updated every few seconds). If a train doesn't show a delay, its timetable time is shown.",
+    "cancelled": "Cancelled",
+    "delayed": "{count} min late",
+    "onTime": "On time",
+    "busNote": "Scheduled timetable of the Andalusian Transport Consortia network. It doesn't include delays or incidents, and on public holidays it may show services that don't run.",
+    "metroNote": "Scheduled metro timetable (official GTFS). It doesn't include delays or incidents.",
+    "emtNote": "Scheduled urban bus timetable (official GTFS). It doesn't include delays or incidents.",
+    "emtLiveNote": "Scheduled timetable of Málaga's EMT (official GTFS). It doesn't include delays or incidents; the buses on the map update every minute."
+  },
+  "Nearby": {
+    "title": "Near you",
+    "fromRef": "From {ref}",
+    "fromYou": "From your location",
+    "useLocation": "Show near me",
+    "locating": "Finding your location…",
+    "loading": "Looking for nearby stations…",
+    "empty": "No nearby stations with departures.",
+    "noDepartures": "No departures scheduled today"
+  },
+  "Page": {
+    "eyebrow": "Transport",
+    "h1": "Public transport in Andalusia: commuter rail, metro and buses",
+    "lead": "The map brings together the 10 lines and 86 stations of Cercanías commuter rail in Seville, Cádiz and Málaga, with Renfe timetables and real-time data; the Seville, Málaga and Granada metros; the urban buses of Seville (TUSSAM) and Málaga (EMT); and over 5,000 stops and 400 lines run by the nine metropolitan transport consortia. Tap a stop to see its next departures. It's free, needs no sign-up and works on your phone.",
+    "chips": [
+      "Cercanías with real time",
+      "Seville, Málaga and Granada metros",
+      "Urban buses in Seville and Málaga",
+      "9 bus consortia",
+      "Open data"
+    ],
+    "howTitle": "How to use the map",
+    "how1": "First choose the area (Seville, Málaga, Granada…) and then the mode: Cercanías, Metro, Urban or Metropolitan; only the ones that exist in that area appear. The map centres on its network. Tap a station or stop to see the lines that call there and the next departures. If you pick a line you see its route from end to end. Use the star to mark your favourite area so it opens on entry.",
+    "how2": "With the search box you can find a station, a stop or a line by name or code (C1, M-106…). On mobile, the “Near you” tab lists the closest stops with their next departures.",
+    "nucleosTitle": "What the map covers",
+    "sevilla": "Seville: lines C1 (Lebrija–Lora del Río), C2 (Santa Justa–Cartuja), C3 (Santa Justa–Cazalla-Constantina), C4 (loop from Santa Justa) and C5 (Benacazón–Dos Hermanas), with Santa Justa as the main station.",
+    "cadiz": "Cádiz: the C1 links Cádiz with Jerez airport, the C1a connects Las Aletas with the University of Cádiz and the T1 covers the bay corridor as far as Pelagatos.",
+    "malaga": "Málaga: the C1 links Málaga-Centro Alameda with Fuengirola along the coast and the C2 reaches Álora, in the Guadalhorce Valley. Málaga's Metro (L1 and L2) and the EMT urban buses, with live vehicle positions, have their own mode.",
+    "dataTitle": "Where the data comes from",
+    "data1": "Cercanías stations, lines and timetables come from Renfe's open data (GTFS); delays, cancellations, train positions and alerts are read from its real-time feed (GTFS-RT). Metro and buses use the official GTFS of each operator and of the Andalusian Transport Consortia network, which are scheduled timetables: they don't include delays or incidents.",
+    "data2": "The base map is from OpenStreetMap, served by OpenFreeMap. The Cercanías timetable covers {from} to {to} and the bus timetable {busFrom} to {busTo}; outside those ranges it is updated with the next publication.",
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "q": "What public transport does this map cover?",
+        "a": "Renfe Cercanías in Seville (C1 to C5), Cádiz (C1, C1a and T1) and Málaga (C1 and C2), the Seville, Málaga and Granada metros, the urban buses of TUSSAM (Seville) and Málaga's EMT (with live positions), and the buses of Andalusia's nine metropolitan consortia. It doesn't include trams or the urban buses of other cities."
+      },
+      {
+        "q": "Are departures real time?",
+        "a": "For Cercanías they are, when Renfe's feed is available: delays, cancellations, train positions and alerts are shown. For metro and buses they are scheduled times, without real time (except the position of Málaga's EMT buses). If Renfe doesn't respond, the scheduled timetable is shown and the panel says so."
+      },
+      {
+        "q": "Why might a bus appear on a holiday when it doesn't run?",
+        "a": "The consortia's GTFS only publishes the extra service days, not holiday suppressions. So it's best to check holidays with your area's consortium."
+      },
+      {
+        "q": "How do I know if a station is accessible?",
+        "a": "For Cercanías, tapping a station shows whether Renfe declares it accessible for people with reduced mobility, according to its GTFS data. Bus data doesn't include accessibility."
+      },
+      {
+        "q": "Do I need to sign up or install anything?",
+        "a": "No. The map is free, needs no account and opens straight in your browser, on mobile too."
+      }
+    ],
+    "bus": "Metropolitan buses: the areas of Seville, Bay of Cádiz, Granada, Málaga, Campo de Gibraltar, Almería, Jaén, Córdoba and Costa de Huelva.",
+    "metros": "Metro and urban: the Seville Metro (line 1), the Granada Metro (line 1), the Málaga Metro and the urban buses of TUSSAM (Seville) and EMT (Málaga). Timetables are scheduled times."
+  },
+  "Footer": {
+    "note": "Open data from Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, Málaga's EMT (Málaga City Council, CC BY 4.0) and the Andalusian Transport Consortia network (Junta de Andalucía). Base map © OpenStreetMap contributors, served by OpenFreeMap. Independent project, not affiliated with any of these bodies.",
+    "updates": "Data sources and update date",
+    "updated": "updated on {date}",
+    "processed": "Data processed (converted and simplified by this project) from open data of the National Multimodal Transport Access Point of the Spanish Ministry of Transport and Sustainable Mobility (MITRAMS).",
+    "copyright": "© {year} Muévete por Andalucía"
+  },
+  "Lang": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
+  "Names": {
+    "modes": {
+      "train": "Cercanías",
+      "metro": "Metro",
+      "emt": "Urban",
+      "bus": "Metropolitan"
+    },
+    "areas": {
+      "sevilla": "Seville",
+      "cadiz": "Bay of Cádiz",
+      "granada": "Granada",
+      "malaga": "Málaga",
+      "gibraltar": "Campo de Gibraltar",
+      "almeria": "Almería",
+      "jaen": "Jaén",
+      "cordoba": "Córdoba",
+      "huelva": "Costa de Huelva"
+    }
+  },
+  "Cinema": {
+    "title": "Cinema listings in Andalusia",
+    "description": "Cinema listings in Andalusia: films and showtimes by city. Coming soon.",
+    "eyebrow": "Cinema",
+    "h1": "Cinema listings in Andalusia",
+    "lead": "Here you'll find the films showing and their showtimes by city.",
+    "emptyTitle": "Coming soon",
+    "empty": "This section has no content yet. We're working on it.",
+    "back": "See the transport map"
+  },
+  "Events": {
+    "title": "Events in Andalusia",
+    "description": "Events calendar for Andalusia: concerts, theatre, sports and festivals by city. Coming soon.",
+    "eyebrow": "Events",
+    "h1": "Events in Andalusia",
+    "lead": "Here you'll find the calendar of concerts, theatre, sports and festivals in your city.",
+    "emptyTitle": "Coming soon",
+    "empty": "This section has no content yet. We're working on it.",
+    "back": "See the transport map"
+  }
+}

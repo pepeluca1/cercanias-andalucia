@@ -1,8 +1,16 @@
 import {getTranslations} from '@/i18n/server';
 import {SITE} from '@/config/site';
+import LanguageSwitcher from './LanguageSwitcher';
 
-export default async function SiteHeader({locale}: {locale: string}) {
+export type Section = 'transporte' | 'cartelera' | 'eventos';
+
+export default async function SiteHeader({locale, active = 'transporte'}: {locale: string; active?: Section}) {
   const t = await getTranslations({locale, namespace: 'Nav'});
+  const sections = [
+    {id: 'transporte', key: 'transport'},
+    {id: 'cartelera', key: 'cinema'},
+    {id: 'eventos', key: 'events'}
+  ] as const;
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-paper pt-[env(safe-area-inset-top)]">
       <a
@@ -11,7 +19,7 @@ export default async function SiteHeader({locale}: {locale: string}) {
       >
         {t('skip')}
       </a>
-      <div className="flex h-14 items-center justify-between gap-3 px-4 xl:px-5">
+      <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 xl:px-5">
         <a href={`/${locale}/transporte`} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-junta/40">
           <svg viewBox="0 0 64 64" className="h-8 w-8" aria-hidden="true">
             <rect width="64" height="64" rx="14" fill="#00843D" />
@@ -25,16 +33,22 @@ export default async function SiteHeader({locale}: {locale: string}) {
             Muévete por <span className="font-bold text-junta">Andalucía</span>
           </span>
         </a>
+        <div className="flex items-center gap-1.5 sm:gap-2">
         <nav aria-label={t('primary')} className="flex items-center rounded-xl border border-border bg-surface p-1">
-          <a
-            aria-current="page"
-            href={`/${locale}/transporte`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-junta/10 px-3 py-1.5 text-sm font-semibold text-junta"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-transport" aria-hidden="true" />
-            {t('transport')}
-          </a>
+          {sections.map((x) => (
+            <a
+              key={x.id}
+              href={`/${locale}/${x.id}`}
+              aria-current={active === x.id ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold sm:px-3 sm:text-sm ${active === x.id ? 'bg-junta/10 text-junta' : 'text-muted hover:text-ink'}`}
+            >
+              {active === x.id && <span className="h-1.5 w-1.5 rounded-full bg-transport" aria-hidden="true" />}
+              {t(x.key)}
+            </a>
+          ))}
         </nav>
+        <LanguageSwitcher locale={locale} />
+        </div>
       </div>
       <span hidden>{SITE.name}</span>
     </header>
