@@ -15,7 +15,13 @@ AREA = 'malaga'
 MUL = 1024
 
 def rd(d, name):
-    df = pd.read_csv(Path(d) / name, dtype=str, skipinitialspace=True, keep_default_na=False)
+    # El feed del Ayuntamiento trae .csv, pero el mismo GTFS publicado en el NAP llega con .txt: se admiten ambos.
+    f = Path(d) / name
+    if not f.exists():
+        alt = f.with_suffix('.txt' if f.suffix == '.csv' else '.csv')
+        if alt.exists():
+            f = alt
+    df = pd.read_csv(f, dtype=str, skipinitialspace=True, keep_default_na=False)
     df.columns = [c.strip() for c in df.columns]
     return df
 

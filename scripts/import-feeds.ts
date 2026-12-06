@@ -151,7 +151,9 @@ async function main() {
       console.log(`${feed.key}: ${status}`);
     } catch (e) {
       failed++;
-      const msg = clean(e instanceof Error ? e.message : String(e));
+      // En errores de procesos externos (Python) lo útil está al final de stderr, no al principio
+      const stderr = (e as {stderr?: string}).stderr?.trim();
+      const msg = clean(stderr ? stderr.split('\n').slice(-3).join(' · ') : e instanceof Error ? e.message : String(e));
       await db.update(schema.importRuns).set({status: 'error', finishedAt: new Date(), message: msg}).where(eq(schema.importRuns.id, r.id));
       await db.update(schema.feeds).set({status: 'error', message: msg, checkedAt: new Date()}).where(eq(schema.feeds.key, feed.key));
       console.error(`${feed.key}: ERROR ${msg}`);
