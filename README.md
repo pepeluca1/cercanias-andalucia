@@ -75,3 +75,15 @@ La página pública lee las zonas con `unstable_cache` (etiqueta `regions`, 5 mi
 
 ### Añadir una zona nueva
 Añádela a las constantes de `src/lib/types.ts` (`NUCLEOS`, `BUS_AREAS`…) junto con sus datos y ejecuta `npm run db:seed`: solo inserta las que falten.
+
+## Importación de feeds (NAP)
+
+Las fuentes de datos se gestionan en el back-office (**Fuentes**, `/admin/feeds`): activar, indicar el **id del conjunto de datos del NAP** (o una URL directa) y lanzar la importación.
+
+- **Qué hace:** `scripts/import-feeds.ts` consulta el NAP (`/api/v2/conjunto-dato/{id}`), elige el fichero GTFS más reciente, lo descarga con la cabecera `ApiKey`, lo convierte con el script de Python de cada fuente y sustituye los JSON de `data/`. Si la versión en origen no ha cambiado, no hace nada. Si el número de paradas cae a menos de la mitad, aborta (usa «Forzar» para saltarlo).
+- **Dónde corre:** en GitHub Actions: cada noche y bajo demanda. Copia `docs/github-actions/import-feeds.yml` a `.github/workflows/import-feeds.yml`. Sube los cambios de `data/` al repositorio y Vercel despliega solo (Vercel no puede hacer la conversión: pandas, ficheros grandes).
+- **Secretos del repositorio** (Settings → Secrets and variables → Actions): `DATABASE_URL` (la misma de Neon) y `NAP_API_KEY`.
+- **Botón «Importar ahora»:** variables en Vercel `GITHUB_REPOSITORY` (`usuario/repo`), `GITHUB_DISPATCH_TOKEN` (token fino de GitHub, solo ese repo, permiso Actions: Read and write) y, si no es `main`, `GITHUB_REF_NAME`.
+- **Local:** `npm run import:feeds -- --feed emt-malaga --force` (necesita `DATABASE_URL`, `python3` con `pandas` y `unzip`).
+- **Licencia NAP:** el pie de página cita a MITRAMS, indica que los datos están procesados, muestra «Powered by MITRAMS» con enlace y conserva la fecha de actualización de cada fuente (campo `fechaActualizacion` del NAP).
+- Los endpoints están resumidos en `docs/nap/nap-api-v2.resumen.json`.

@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslations} from 'next-intl';
-import {Accessibility, BusFront, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront} from 'lucide-react';
+import {Accessibility, BusFront, ChevronDown, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront} from 'lucide-react';
 import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {MAP_STYLE} from '@/config/site';
@@ -683,36 +683,44 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
 
       {/* Controles superiores */}
       <div className={`absolute left-0 right-0 top-0 z-10 space-y-2 p-3 transition-[left] duration-200 md:right-auto md:w-[29rem] ${selected && tab === 'map' ? 'md:left-[23rem]' : ''} ${tab === 'nearby' ? 'max-md:bg-paper' : ''}`}>
-        <div role="group" aria-label={t('modes')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide md:flex-wrap md:overflow-visible">
+        <div className="flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <MapPin size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-junta" aria-hidden />
+            <select
+              value={nucleo}
+              onChange={(e) => pickNucleo(e.target.value)}
+              aria-label="Área de transporte"
+              className="w-full appearance-none rounded-xl border border-border bg-surface py-2.5 pl-9 pr-9 text-sm font-semibold shadow-sm outline-none focus:ring-2 focus:ring-junta/40"
+            >
+              {areas.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {fav === n.id ? '★ ' : ''}{n.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+          </div>
           <button
             onClick={toggleFav}
             aria-pressed={fav === nucleo}
             aria-label={fav === nucleo ? 'Quitar como área favorita' : 'Usar esta área al entrar'}
             title={fav === nucleo ? 'Es tu área favorita: se abre al entrar. Pulsa para quitarla' : 'Usar esta área como favorita: se abrirá siempre al entrar'}
-            className={`inline-flex shrink-0 items-center rounded-full border p-1.5 shadow-sm ${fav === nucleo ? 'border-amber-400 bg-amber-50 text-amber-600' : 'border-border bg-surface text-muted hover:bg-paper'}`}
+            className={`inline-flex shrink-0 items-center rounded-xl border p-2.5 shadow-sm ${fav === nucleo ? 'border-amber-400 bg-amber-50 text-amber-600' : 'border-border bg-surface text-muted hover:bg-paper'}`}
           >
-            <Star size={14} aria-hidden fill={fav === nucleo ? 'currentColor' : 'none'} />
+            <Star size={16} aria-hidden fill={fav === nucleo ? 'currentColor' : 'none'} />
           </button>
-          {areas.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => pickNucleo(n.id)}
-              aria-pressed={nucleo === n.id}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold shadow-sm ${nucleo === n.id ? 'border-junta bg-junta text-white' : 'border-border bg-surface hover:bg-paper'}`}
-            >
-              {n.name}
-            </button>
-          ))}
         </div>
-        <div role="group" aria-label={t('modeSwitch')} className="flex w-full flex-nowrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm md:w-fit">
-          {cfg.modeList.map(({id: m, name: modeName}) => (
+        <div role="group" aria-label={t('modeSwitch')} className="flex w-full flex-nowrap rounded-2xl border border-border bg-surface p-0.5 shadow-sm">
+          {cfg.modeList
+            .filter(({id}) => avail(id, nucleo)) // solo los modos que tiene el área elegida
+            .map(({id: m, name: modeName}) => (
             <button
               key={m}
               onClick={() => pickMode(m)}
               aria-pressed={mode === m}
               disabled={!avail(m, nucleo)}
               title={!avail(m, nucleo) ? t('noService') : undefined}
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold sm:flex-none sm:gap-1.5 sm:px-3 sm:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
+              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold sm:gap-1.5 sm:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
             >
               {m === 'train' ? <TrainFront size={14} aria-hidden className="hidden sm:block" /> : m === 'metro' ? <TramFront size={14} aria-hidden className="hidden sm:block" /> : <BusFront size={14} aria-hidden className="hidden sm:block" />} {modeName}
             </button>
@@ -789,7 +797,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
           tab === 'map' &&
           (mode !== 'bus' ? (
             <div role="group" aria-label={t('lines')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide">
-              <button onClick={() => setLineFilter(null)} aria-pressed={!lineFilter} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm ${!lineFilter ? 'border-ink bg-ink text-white' : 'border-border bg-surface'}`}>
+              <button onClick={() => setLineFilter(null)} aria-pressed={!lineFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold shadow-sm ${!lineFilter ? 'border-ink bg-ink text-white' : 'border-border bg-surface hover:bg-paper'}`}>
                 {t('allLines')}
               </button>
               {nucleoLines.map((l) => (
@@ -797,9 +805,10 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
                   key={l.key}
                   onClick={() => setLineFilter(lineFilter === l.key ? null : l.key)}
                   aria-pressed={lineFilter === l.key}
-                  className="shrink-0 rounded-full border-2 px-3 py-0.5 font-mono text-xs font-bold shadow-sm"
-                  style={lineFilter === l.key ? {background: l.color, color: textOn(l.color), borderColor: l.color} : {background: '#fff', color: '#16202c', borderColor: l.color}}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold shadow-sm ${lineFilter === l.key ? '' : 'border-border bg-surface text-ink hover:bg-paper'}`}
+                  style={lineFilter === l.key ? {background: l.color, color: textOn(l.color), borderColor: l.color} : undefined}
                 >
+                  {lineFilter !== l.key && <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{background: l.color}} />}
                   {l.name}
                 </button>
               ))}

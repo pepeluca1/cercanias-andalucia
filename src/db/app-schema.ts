@@ -43,3 +43,38 @@ export const auditLog = pgTable('audit_log', {
   action: text('action').notNull(),
   detail: jsonb('detail')
 });
+
+/**
+ * Fuentes de datos (GTFS). Solo existen las que define el código (src/lib/feeds-config.ts); el back-office
+ * edita `enabled`, `nap_dataset_id` y `source_url`. Las rellena la importación (script / GitHub Action).
+ */
+export const feeds = pgTable('feeds', {
+  key: text('key').primaryKey(),
+  name: text('name').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  napDatasetId: integer('nap_dataset_id'),
+  sourceUrl: text('source_url'),
+  /** Huella de la última versión importada (NAP: fichero + fecha; URL: ETag / Last-Modified). */
+  signature: text('signature'),
+  /** Fecha de actualización del fichero en origen (metadato que exige la licencia del NAP). */
+  remoteUpdatedAt: timestamp('remote_updated_at', {withTimezone: true}),
+  checkedAt: timestamp('checked_at', {withTimezone: true}),
+  importedAt: timestamp('imported_at', {withTimezone: true}),
+  validFrom: text('valid_from'),
+  validTo: text('valid_to'),
+  stops: integer('stops'),
+  lines: integer('lines'),
+  status: text('status'),
+  message: text('message'),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
+});
+
+export const importRuns = pgTable('import_runs', {
+  id: serial('id').primaryKey(),
+  feedKey: text('feed_key').notNull(),
+  startedAt: timestamp('started_at', {withTimezone: true}).notNull().defaultNow(),
+  finishedAt: timestamp('finished_at', {withTimezone: true}),
+  trigger: text('trigger').notNull(),
+  status: text('status').notNull(),
+  message: text('message')
+});

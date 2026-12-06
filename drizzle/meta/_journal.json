@@ -22,6 +22,13 @@
       "when": 1796502244378,
       "tag": "0002_quitar_regions",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796504666593,
+      "tag": "0003_feeds",
+      "breakpoints": true
     }
   ]
 }

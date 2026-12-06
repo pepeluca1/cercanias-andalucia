@@ -117,6 +117,9 @@
   },
   "Footer": {
     "note": "Datos abiertos de Renfe Cercanías, de Metro de Málaga, de la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y de la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a Renfe, Metro de Málaga, EMT ni a la Junta de Andalucía.",
+    "updates": "Fuentes de datos y fecha de actualización",
+    "updated": "actualizado el {date}",
+    "processed": "Datos procesados (convertidos y simplificados por este proyecto) a partir de datos abiertos del Punto de Acceso Nacional de Transporte Multimodal del Ministerio de Transportes y Movilidad Sostenible (MITRAMS).",
     "copyright": "© {year} Muévete por Andalucía"
   }
 }

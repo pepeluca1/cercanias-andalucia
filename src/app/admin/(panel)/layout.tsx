@@ -13,6 +13,7 @@ export default async function PanelLayout({children}: {children: React.ReactNode
         </div>
         <nav className="flex items-center gap-1 text-sm font-semibold" aria-label="Secciones">
           <Link href="/admin/zonas" className="rounded-lg px-3 py-1.5 hover:bg-border/50">Áreas y modos</Link>
+          <Link href="/admin/feeds" className="rounded-lg px-3 py-1.5 hover:bg-border/50">Fuentes</Link>
           <Link href="/admin/historial" className="rounded-lg px-3 py-1.5 hover:bg-border/50">Historial</Link>
           <Link href="/admin/seguridad" className="rounded-lg px-3 py-1.5 hover:bg-border/50">Seguridad</Link>
           <span className="mx-2 hidden text-xs font-normal text-muted sm:inline">{session.user.email}</span>
