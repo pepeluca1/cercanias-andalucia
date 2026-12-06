@@ -1,0 +1,69 @@
+name: Importar feeds de datos
+
+# Descarga los GTFS (NAP o URL directa), los convierte y sube los JSON de data/ al repositorio.
+# Al subir un commit, Vercel despliega la web con los datos nuevos.
+on:
+  schedule:
+    - cron: '17 4 * * *' # cada noche (UTC)
+  workflow_dispatch:
+    inputs:
+      feed:
+        description: 'Clave de la fuente (renfe-cercanias, metro-malaga, emt-malaga, consorcios) o all'
+        default: 'all'
+      force:
+        description: 'Reimportar aunque no haya cambios'
+        default: 'false'
+      trigger:
+        description: 'Origen de la ejecución'
+        default: 'manual'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-feeds
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas
+      - run: npm ci
+      - name: Importar
+        id: imp
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
+          FEED: ${{ github.event.inputs.feed || 'all' }}
+          FORCE: ${{ github.event.inputs.force || 'false' }}
+          TRIGGER: ${{ github.event.inputs.trigger || 'schedule' }}
+        run: |
+          ARGS="--feed $FEED --trigger $TRIGGER"
+          if [ "$FORCE" = "true" ]; then ARGS="$ARGS --force"; fi
+          npm run import:feeds -- $ARGS
+      - name: Publicar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "Sin cambios en data/"
+          else
+            git commit -m "Datos: actualización de feeds ($(date -u +%Y-%m-%d))"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Fallar si la importación falló
+        if: steps.imp.outcome == 'failure'
+        run: exit 1
