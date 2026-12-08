@@ -39,7 +39,7 @@ export default function LanguageSwitcher({locale}: {locale: string}) {
         className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-2.5 py-2 text-sm font-semibold shadow-sm hover:bg-paper sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-junta/40"
       >
         <Globe size={16} aria-hidden />
-        <span className="max-[399px]:sr-only">{locale.toUpperCase()}</span>
+        <span>{locale.toUpperCase()}</span>
         <ChevronDown size={14} aria-hidden className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (

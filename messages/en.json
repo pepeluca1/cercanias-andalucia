@@ -10,7 +10,8 @@
     "menu": "Menu",
     "primary": "Main navigation",
     "cinema": "Cinema",
-    "events": "Events"
+    "events": "Events",
+    "close": "Close menu"
   },
   "Map": {
     "loading": "Loading map…",
@@ -158,23 +159,46 @@
     }
   },
   "Cinema": {
-    "title": "Cinema listings in Andalusia",
-    "description": "Cinema listings in Andalusia: films and showtimes by city. Coming soon.",
+    "title": "Cinema listings in Andalusia: films and cinemas by city",
+    "description": "Films showing in Spain and cinemas in Seville, Málaga, Granada and Cádiz, with a link to each cinema's listings.",
     "eyebrow": "Cinema",
     "h1": "Cinema listings in Andalusia",
-    "lead": "Here you'll find the films showing and their showtimes by city.",
+    "lead": "Pick your city: we show the films currently showing and the cinemas where you can watch them.",
     "emptyTitle": "Coming soon",
     "empty": "This section has no content yet. We're working on it.",
-    "back": "See the transport map"
+    "back": "See the transport map",
+    "cityLabel": "City",
+    "nowTitle": "Now showing",
+    "scheduleNote": "Films showing in Spain. Showtimes are published by each cinema: open the cinema's website to see today's sessions in {city}.",
+    "filmsError": "We couldn't load the films right now. Please try again in a few minutes.",
+    "filmsNotConfigured": "The film list isn't set up yet.",
+    "cinemasTitle": "Cinemas in {city}",
+    "vose": "Original version",
+    "showtimes": "See showtimes",
+    "map": "Map",
+    "soonTitle": "Coming soon",
+    "tmdb": "Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."
   },
   "Events": {
-    "title": "Events in Andalusia",
-    "description": "Events calendar for Andalusia: concerts, theatre, sports and festivals by city. Coming soon.",
+    "title": "Events in Andalusia: concerts, theatre and sports by city",
+    "description": "Concerts, theatre, sports and shows in Seville, Málaga, Granada and the Bay of Cádiz, with ticket links.",
     "eyebrow": "Events",
     "h1": "Events in Andalusia",
-    "lead": "Here you'll find the calendar of concerts, theatre, sports and festivals in your city.",
-    "emptyTitle": "Coming soon",
-    "empty": "This section has no content yet. We're working on it.",
-    "back": "See the transport map"
+    "lead": "Pick your city and see upcoming concerts, plays, matches and shows.",
+    "cityLabel": "City",
+    "categoryLabel": "Category",
+    "listTitle": "Upcoming events in {city}",
+    "tickets": "Tickets",
+    "none": "No upcoming events for this filter.",
+    "error": "We couldn't load the events right now. Please try again in a few minutes.",
+    "notConfigured": "The events agenda isn't set up yet.",
+    "source": "Events and tickets from Ticketmaster. Prices are indicative (from); check the ticket site before buying.",
+    "cat": {
+      "all": "All",
+      "music": "Music",
+      "arts": "Theatre & arts",
+      "sports": "Sports",
+      "other": "Other"
+    }
   }
 }

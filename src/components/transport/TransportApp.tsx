@@ -1,7 +1,7 @@
 'use client';
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useTranslations} from 'next-intl';
+import {useLocale, useTranslations} from 'next-intl';
 import {Accessibility, BusFront, ChevronDown, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront} from 'lucide-react';
 import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -237,6 +237,7 @@ function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; line
 /** `regions`: zonas activas por modo, ya ordenadas y con su nombre (se gestionan desde el back-office). */
 export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
   const t = useTranslations('Map');
+  const locale = useLocale();
   const nt = useTranslations('Nearby');
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
@@ -358,7 +359,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
     }
     let off = false;
     const loadA = () =>
-      fetch(`/api/cercanias/alerts?nucleo=${nucleo}`)
+      fetch(`/api/cercanias/alerts?nucleo=${nucleo}&lang=${locale}`)
         .then((r) => r.json())
         .then((d) => !off && setAlerts(d.alerts ?? []))
         .catch(() => {});
@@ -368,7 +369,7 @@ export default function TransportApp({regions: cfg}: {regions: RegionsConfig}) {
       off = true;
       clearInterval(t);
     };
-  }, [nucleo, mode]);
+  }, [nucleo, mode, locale]);
 
   const metroStops = useMemo(() => Object.values(metroData).flatMap((d) => d.stops), [metroData]);
   const metroLines = useMemo(() => Object.values(metroData).flatMap((d) => d.lines), [metroData]);

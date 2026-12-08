@@ -1,15 +1,16 @@
 import {getTranslations} from '@/i18n/server';
 import {SITE} from '@/config/site';
 import LanguageSwitcher from './LanguageSwitcher';
+import MobileMenu from './MobileMenu';
 
 export type Section = 'transporte' | 'cartelera' | 'eventos';
 
 export default async function SiteHeader({locale, active = 'transporte'}: {locale: string; active?: Section}) {
   const t = await getTranslations({locale, namespace: 'Nav'});
   const sections = [
-    {id: 'transporte', key: 'transport'},
+    {id: 'eventos', key: 'events'},
     {id: 'cartelera', key: 'cinema'},
-    {id: 'eventos', key: 'events'}
+    {id: 'transporte', key: 'transport'}
   ] as const;
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-paper pt-[env(safe-area-inset-top)]">
@@ -34,7 +35,7 @@ export default async function SiteHeader({locale, active = 'transporte'}: {local
           </span>
         </a>
         <div className="flex items-center gap-1.5 sm:gap-2">
-        <nav aria-label={t('primary')} className="flex items-center rounded-xl border border-border bg-surface p-1">
+        <nav aria-label={t('primary')} className="hidden items-center rounded-xl md:flex border border-border bg-surface p-1">
           {sections.map((x) => (
             <a
               key={x.id}
@@ -48,6 +49,7 @@ export default async function SiteHeader({locale, active = 'transporte'}: {local
           ))}
         </nav>
         <LanguageSwitcher locale={locale} />
+        <MobileMenu items={sections.map((x) => ({id: x.id, href: `/${locale}/${x.id}`, label: t(x.key)}))} active={active} label={t('menu')} closeLabel={t('close')} />
         </div>
       </div>
       <span hidden>{SITE.name}</span>

@@ -35,6 +35,8 @@ export interface AlertRT {
   stops: string[];
   start: number | null;
   end: number | null;
+  /** Traducciones disponibles del título y la descripción, por código de idioma. */
+  i18n?: {header: Record<string, string>; description: Record<string, string>};
 }
 
 interface Snapshot<T> {
@@ -124,6 +126,10 @@ export const getVehicles = () =>
     []
   );
 
+/** Todas las traducciones de un texto de Renfe por idioma (es, en…), para elegir según el idioma de la web. */
+const texts = (t?: rt.ITranslatedString | null) =>
+  Object.fromEntries((t?.translation ?? []).filter((x) => x.language && x.text).map((x) => [x.language as string, x.text as string]));
+
 const text = (t?: rt.ITranslatedString | null) => {
   const tr = t?.translation ?? [];
   return (tr.find((x) => x.language === 'es') ?? tr[0])?.text ?? '';
@@ -144,6 +150,7 @@ export const getAlerts = () =>
           id: e.id,
           header: text(a.headerText),
           description: text(a.descriptionText),
+          i18n: {header: texts(a.headerText), description: texts(a.descriptionText)},
           effect: rt.Alert.Effect[a.effect ?? 0] ?? 'UNKNOWN_EFFECT',
           routes: ent.map((x) => x.routeId).filter((x): x is string => !!x),
           stops: ent.map((x) => x.stopId).filter((x): x is string => !!x),

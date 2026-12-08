@@ -10,7 +10,8 @@
     "menu": "Menú",
     "primary": "Navegación principal",
     "cinema": "Cartelera",
-    "events": "Eventos"
+    "events": "Eventos",
+    "close": "Cerrar menú"
   },
   "Map": {
     "loading": "Cargando mapa…",
@@ -158,23 +159,46 @@
     }
   },
   "Cinema": {
-    "title": "Cartelera de cine en Andalucía",
-    "description": "Cartelera de cine en Andalucía: películas y horarios por ciudad. Próximamente.",
+    "title": "Cartelera de cine en Andalucía: películas y cines por ciudad",
+    "description": "Películas en cartel en España y cines de Sevilla, Málaga, Granada y Cádiz, con enlace a la cartelera de cada cine.",
     "eyebrow": "Cartelera",
     "h1": "Cartelera de cine en Andalucía",
-    "lead": "Aquí encontrarás las películas en cartel y sus horarios por ciudad.",
+    "lead": "Elige tu ciudad: te mostramos las películas en cartel y los cines donde verlas.",
     "emptyTitle": "Próximamente",
     "empty": "Esta sección aún no tiene contenido. Estamos preparándola.",
-    "back": "Ver el mapa de transporte"
+    "back": "Ver el mapa de transporte",
+    "cityLabel": "Ciudad",
+    "nowTitle": "En cartelera",
+    "scheduleNote": "Películas en cartel en España. Los horarios los publica cada cine: abre la web del cine para ver las sesiones de hoy en {city}.",
+    "filmsError": "No hemos podido cargar las películas ahora mismo. Vuelve a intentarlo en unos minutos.",
+    "filmsNotConfigured": "La lista de películas aún no está configurada.",
+    "cinemasTitle": "Cines en {city}",
+    "vose": "V.O.S.E.",
+    "showtimes": "Ver horarios",
+    "map": "Mapa",
+    "soonTitle": "Próximos estrenos",
+    "tmdb": "Datos de películas de TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB."
   },
   "Events": {
-    "title": "Eventos en Andalucía",
-    "description": "Agenda de eventos en Andalucía: conciertos, teatro, deportes y fiestas por ciudad. Próximamente.",
+    "title": "Eventos en Andalucía: conciertos, teatro y deportes por ciudad",
+    "description": "Agenda de conciertos, teatro, deportes y espectáculos en Sevilla, Málaga, Granada y la Bahía de Cádiz, con enlace a las entradas.",
     "eyebrow": "Eventos",
     "h1": "Eventos en Andalucía",
-    "lead": "Aquí encontrarás la agenda de conciertos, teatro, deporte y fiestas de tu ciudad.",
-    "emptyTitle": "Próximamente",
-    "empty": "Esta sección aún no tiene contenido. Estamos preparándola.",
-    "back": "Ver el mapa de transporte"
+    "lead": "Elige tu ciudad y mira los próximos conciertos, obras de teatro, partidos y espectáculos.",
+    "cityLabel": "Ciudad",
+    "categoryLabel": "Categoría",
+    "listTitle": "Próximos eventos en {city}",
+    "tickets": "Entradas",
+    "none": "No hay eventos próximos con este filtro.",
+    "error": "No hemos podido cargar los eventos ahora mismo. Vuelve a intentarlo en unos minutos.",
+    "notConfigured": "La agenda de eventos aún no está configurada.",
+    "source": "Eventos y entradas de Ticketmaster. Los precios son orientativos (desde); consulta la web de venta antes de comprar.",
+    "cat": {
+      "all": "Todos",
+      "music": "Música",
+      "arts": "Teatro y artes",
+      "sports": "Deportes",
+      "other": "Otros"
+    }
   }
 }
