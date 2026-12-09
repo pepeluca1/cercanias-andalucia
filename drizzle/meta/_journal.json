@@ -43,6 +43,13 @@
       "when": 1796799976419,
       "tag": "0005_ajustes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796805942529,
+      "tag": "0006_eventos",
+      "breakpoints": true
     }
   ]
 }

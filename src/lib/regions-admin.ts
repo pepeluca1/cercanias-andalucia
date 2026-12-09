@@ -113,6 +113,11 @@ const MODE_NAME: Record<string, string> = {train: 'Cercanías', metro: 'Metro', 
 
 /** Traduce un registro de auditoría a frases legibles. */
 function describe(action: string, detail: unknown): string[] {
+  if (action.startsWith('event.')) {
+    const d = detail as {title?: string; before?: string} | null;
+    const verb = action === 'event.create' ? 'creado' : action === 'event.delete' ? 'borrado' : 'editado';
+    return [`Eventos: ${verb} «${d?.title ?? '?'}»`];
+  }
   if (action === 'settings.map') {
     type MS = {locateZoom?: number; stopZoom?: number; areaZoom?: Record<string, number>};
     const m = detail as {before?: MS; after?: MS} | null;

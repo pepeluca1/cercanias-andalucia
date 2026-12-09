@@ -3,6 +3,9 @@ import {EMT_MUL, getEmtDepartures, getEmtMeta, getEmtStops, hasEmtArea} from '@/
 import {hhmm, madridNow, previousDay} from '@/lib/time';
 import type {Departure, DeparturesResponse} from '@/lib/types';
 
+/** Web oficial de las áreas sin horario propio (solo la página principal: su aviso legal no permite enlazar más). */
+const EMT_OFFICIAL: Record<string, string> = {cadiz: 'https://tranviadecadizasanfernandoycarraca.es/'};
+
 /** Próximas salidas de una parada de autobús urbano (horario programado del GTFS oficial). */
 export async function GET(req: NextRequest, ctx: {params: Promise<{id: string}>}) {
   const {id} = await ctx.params;
@@ -42,7 +45,8 @@ export async function GET(req: NextRequest, ctx: {params: Promise<{id: string}>}
     realtimeAt: null,
     feedFrom: meta.from,
     feedTo: meta.to,
-    inRange: now.date >= meta.from && now.date <= meta.to,
+    inRange: meta.noSchedule ? true : now.date >= meta.from && now.date <= meta.to,
+    ...(meta.noSchedule ? {noSchedule: {url: EMT_OFFICIAL[area] ?? ''}} : {}),
     departures: out.slice(0, limit)
   };
   return NextResponse.json(body, {headers: {'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60'}});

@@ -1,19 +1,24 @@
-import type {EventCity, EventCategory} from './events-config';
+import type {EventCity, EventCategory, EventSource} from './events-config';
 
 const BASE = process.env.TM_API_BASE ?? 'https://app.ticketmaster.com/discovery/v2';
 const HOURS_1 = 60 * 60;
 
 export type EventItem = {
   id: string;
+  source: EventSource;
   name: string;
-  url: string;
+  url: string | null;
   image: string | null;
-  date: string; // YYYY-MM-DD (hora local del evento)
-  time: string | null; // HH:mm
+  date: string; // YYYY-MM-DD de inicio (hora local del evento)
+  endDate: string | null; // YYYY-MM-DD si dura varios días
+  time: string | null; // «21:00» o texto libre («De 10 a 14 h»)
   venue: string | null;
   city: string | null;
   category: EventCategory;
+  free: boolean;
   price: {min: number; currency: string} | null;
+  priceText: string | null;
+  description: string | null;
 };
 
 type TmEvent = {
@@ -71,16 +76,21 @@ export async function getEvents(city: EventCity): Promise<EventItem[] | null> {
       const venue = e._embedded?.venues?.[0];
       const price = e.priceRanges?.[0];
       out.push({
-        id: e.id,
+        id: `tm-${e.id}`,
+        source: 'ticketmaster',
         name: e.name,
         url: e.url,
         image: img?.url ?? null,
         date,
+        endDate: null,
         time: e.dates?.start?.localTime?.slice(0, 5) ?? null,
         venue: venue?.name ?? null,
         city: venue?.city?.name ?? null,
         category: categoryOf(e.classifications?.[0]?.segment?.name),
-        price: price?.min ? {min: price.min, currency: price.currency ?? 'EUR'} : null
+        free: false,
+        price: price?.min ? {min: price.min, currency: price.currency ?? 'EUR'} : null,
+        priceText: null,
+        description: null
       });
     }
     return out;

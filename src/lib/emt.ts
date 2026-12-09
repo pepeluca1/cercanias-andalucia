@@ -24,5 +24,5 @@ export interface EmtDepartures {
 export const getEmtStops = (area: string) => load<Stop[]>(area, 'stops.json');
 export const getEmtLines = (area: string) => load<Line[]>(area, 'lines.json');
 export const getEmtGeometry = (area: string) => load<Record<string, [number, number][][]>>(area, 'geometry.json');
-export const getEmtMeta = (area: string) => load<{from: string; to: string; stops: number; lines: number}>(area, 'meta.json');
+export const getEmtMeta = (area: string) => load<{from: string; to: string; stops: number; lines: number; source?: string; noSchedule?: boolean}>(area, 'meta.json');
 export const getEmtDepartures = (area: string) => load<EmtDepartures>(area, 'departures.json');

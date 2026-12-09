@@ -3,6 +3,7 @@ import {drizzleAdapter} from 'better-auth/adapters/drizzle';
 import {nextCookies} from 'better-auth/next-js';
 import {twoFactor} from 'better-auth/plugins';
 import {getDb, schema} from '@/db';
+import {TRUST_DEVICE_WEEKS} from './auth-config';
 
 /**
  * Autenticación del back-office: un único administrador, correo + contraseña + 2FA TOTP.
@@ -28,7 +29,7 @@ export function buildAuth(opts: {allowSignUp?: boolean; inNext?: boolean} = {}) 
       }
     },
     advanced: {useSecureCookies: prod},
-    plugins: [twoFactor({issuer: 'Muévete por Andalucía'}), ...(opts.inNext === false ? [] : [nextCookies()])]
+    plugins: [twoFactor({issuer: 'Muévete por Andalucía', trustDeviceMaxAge: TRUST_DEVICE_WEEKS * 7 * 24 * 3600}), ...(opts.inNext === false ? [] : [nextCookies()])]
   });
 }
 

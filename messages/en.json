@@ -70,6 +70,9 @@
     "onTime": "On time",
     "busNote": "Scheduled timetable of the Andalusian Transport Consortia network. It doesn't include delays or incidents, and on public holidays it may show services that don't run.",
     "metroNote": "Scheduled metro timetable (official GTFS). It doesn't include delays or incidents.",
+    "noSchedule": "This urban line has no timetable here: its operator does not publish open data. Check the operator's official website.",
+    "officialSite": "Operator website",
+    "emtOsmNote": "Stops and routes © OpenStreetMap contributors (ODbL). No timetables or real-time data.",
     "emtNote": "Scheduled urban bus timetable (official GTFS). It doesn't include delays or incidents.",
     "emtLiveNote": "Scheduled timetable of Málaga's EMT (official GTFS). It doesn't include delays or incidents; the buses on the map update every minute."
   },
@@ -132,7 +135,7 @@
     "metros": "Metro and urban: the Seville Metro (line 1), the Granada Metro (line 1), the Málaga Metro and the urban buses of TUSSAM (Seville) and EMT (Málaga). Timetables are scheduled times."
   },
   "Footer": {
-    "note": "Open data from Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, Málaga's EMT (Málaga City Council, CC BY 4.0) and the Andalusian Transport Consortia network (Junta de Andalucía). Base map © OpenStreetMap contributors, served by OpenFreeMap. Independent project, not affiliated with any of these bodies.",
+    "note": "Open data from Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, Málaga's EMT (Málaga City Council, CC BY 4.0) and the Andalusian Transport Consortia network (Junta de Andalucía). Base map and the Cádiz urban bus stops and routes © OpenStreetMap contributors (ODbL), the map served by OpenFreeMap. Independent project, not affiliated with any of these bodies.",
     "updates": "Data sources and update date",
     "updated": "updated on {date}",
     "processed": "Data processed (converted and simplified by this project) from open data of the National Multimodal Transport Access Point of the Spanish Ministry of Transport and Sustainable Mobility (MITRAMS).",
@@ -187,25 +190,38 @@
     "synopsis": "Synopsis"
   },
   "Events": {
-    "title": "Events in Andalusia: concerts, theatre and sports by city",
-    "description": "Concerts, theatre, sports and shows in Seville, Málaga, Granada and the Bay of Cádiz, with ticket links.",
+    "title": "Events in Andalusia: concerts, fairs and things to do by city",
+    "description": "Concerts, theatre, exhibitions, fairs and free things to do in Seville, Málaga, Granada and the Bay of Cádiz.",
     "eyebrow": "Events",
     "h1": "Events in Andalusia",
-    "lead": "Pick your city and see upcoming concerts, plays, matches and shows.",
+    "lead": "Pick your city to see upcoming concerts, exhibitions, fairs, theatre and free things to do.",
     "cityLabel": "City",
     "categoryLabel": "Category",
     "listTitle": "Upcoming events in {city}",
     "tickets": "Tickets",
-    "none": "No upcoming events for this filter.",
+    "none": "No upcoming events with this filter.",
     "error": "We couldn't load the events right now. Please try again in a few minutes.",
-    "notConfigured": "The events agenda isn't set up yet.",
+    "notConfigured": "There are no events in this city yet.",
     "source": "Events and tickets from Ticketmaster. Prices are indicative (from); check the ticket site before buying.",
     "cat": {
       "all": "All",
       "music": "Music",
       "arts": "Theatre & arts",
       "sports": "Sports",
-      "other": "Other"
+      "other": "Other",
+      "exhibition": "Exhibitions",
+      "family": "Family and workshops",
+      "fair": "Fairs and conferences"
+    },
+    "moreInfo": "More info",
+    "free": "Free",
+    "until": "Until {date}",
+    "from": "From {price}",
+    "sources": "Sources: events we add ourselves, the Andalusia Cultural Agenda (Junta de Andalucía) and Ticketmaster. Times and prices are indicative: check the organiser's website.",
+    "src": {
+      "manual": "Our pick",
+      "junta": "Andalusia Cultural Agenda",
+      "ticketmaster": "Ticketmaster"
     }
   },
   "Route": {

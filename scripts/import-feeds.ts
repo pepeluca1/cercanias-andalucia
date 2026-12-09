@@ -106,6 +106,23 @@ async function install(def: FeedDef, built: string) {
   }
 }
 
+/** Genera la red del planificador (data/routing) para este feed y sustituye sus ficheros anteriores. */
+async function buildRouting(def: FeedDef, dir: string, tmp: string): Promise<() => Promise<void>> {
+  const r = def.routing;
+  const out = join(tmp, 'routing');
+  await mkdir(out);
+  await run('python3', ['-I', join(ROOT, 'scripts', 'build_routing.py'), dir, out, '--feed', r.feed, '--kind', r.kind, '--source', r.source, ...(r.area ? ['--area', r.area] : [])], {timeout: 25 * 60_000, maxBuffer: 20 * 1024 * 1024, cwd: ROOT});
+  const files = (await readdir(out)).filter((f) => f.endsWith('.json'));
+  if (!files.length) throw new Error('La red del planificador salió vacía');
+  const mine = r.kind === 'generic' ? new RegExp(`^${r.feed}\\.json$`) : new RegExp(`^${r.feed}-[a-z]+\\.json$`);
+  return async () => {
+    const dest = join(ROOT, 'data', 'routing');
+    await mkdir(dest, {recursive: true});
+    for (const f of await readdir(dest)) if (mine.test(f)) await rm(join(dest, f));
+    for (const f of files) await cp(join(out, f), join(dest, f));
+  };
+}
+
 async function importFeed(feed: typeof schema.feeds.$inferSelect): Promise<'ok' | 'skipped'> {
   const def = FEED_DEFS.find((d) => d.key === feed.key)!;
   const tmp = await mkdtemp(join(tmpdir(), `feed-${feed.key}-`));
@@ -125,7 +142,9 @@ async function importFeed(feed: typeof schema.feeds.$inferSelect): Promise<'ok' 
     const meta = JSON.parse(await readFile(join(built, 'meta.json'), 'utf8')) as {from?: string; to?: string; stops?: number; lines?: number};
     if (!meta.stops || !meta.lines) throw new Error('La conversión no generó paradas o líneas');
     if (!force && feed.stops && meta.stops < feed.stops * 0.5) throw new Error(`Caída sospechosa de paradas (${feed.stops} → ${meta.stops}); revisa el feed o usa --force`);
+    const installRouting = await buildRouting(def, dir, tmp); // antes de instalar nada: si falla, no se toca data/
     await install(def, built);
+    await installRouting();
     await getDb()
       .update(schema.feeds)
       .set({signature: src.signature, remoteUpdatedAt: src.remoteUpdatedAt, importedAt: new Date(), validFrom: meta.from ?? null, validTo: meta.to ?? null, stops: meta.stops, lines: meta.lines, status: 'ok', message: null, updatedAt: new Date()})

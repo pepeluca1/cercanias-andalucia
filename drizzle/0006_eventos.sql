@@ -1,0 +1,23 @@
+CREATE TABLE "events" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"title" text NOT NULL,
+	"description" text,
+	"category" text NOT NULL,
+	"city" text NOT NULL,
+	"venue" text,
+	"address" text,
+	"lat" double precision,
+	"lon" double precision,
+	"start_date" date NOT NULL,
+	"end_date" date,
+	"time_text" text,
+	"free" boolean DEFAULT false NOT NULL,
+	"price_from" double precision,
+	"url" text,
+	"image_url" text,
+	"published" boolean DEFAULT true NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "events_title_len" CHECK (char_length("events"."title") between 1 and 140),
+	CONSTRAINT "events_dates" CHECK ("events"."end_date" is null or "events"."end_date" >= "events"."start_date")
+);

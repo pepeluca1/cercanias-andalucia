@@ -37,6 +37,9 @@ export const hasData = (areaId: string, modeId: RegionMode) => SERVICE[modeId].i
 /** Todas las combinaciones área × modo; solo las que tienen datos arrancan activas. */
 export const DEFAULT_LINKS: AreaLink[] = DEFAULT_AREAS.flatMap((a) => REGION_MODES.map((modeId) => ({areaId: a.id, modeId, enabled: hasData(a.id, modeId)})));
 
+/** Excepciones de nombre por área: en Cádiz el modo Cercanías incluye el Trambahía (tranvía) (el tranvía-tren comparte vías y horarios con Renfe). */
+export const modeLabel = (modeId: string, areaId: string, name: string) => (modeId === 'train' && areaId === 'cadiz' ? 'Cercanías/Tranvía' : name);
+
 const asRows = (list: Item[]): MasterRow[] => list.map((r, i) => ({id: r.id, name: r.name, defaultName: r.name, enabled: true, sortOrder: i}));
 export const DEFAULT_AREA_ROWS = asRows(DEFAULT_AREAS);
 export const DEFAULT_MODE_ROWS = asRows(DEFAULT_MODES);

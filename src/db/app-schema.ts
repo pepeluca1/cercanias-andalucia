@@ -1,4 +1,4 @@
-import {boolean, check, integer, jsonb, pgTable, primaryKey, serial, text, timestamp} from 'drizzle-orm/pg-core';
+import {boolean, check, date, doublePrecision, integer, jsonb, pgTable, primaryKey, serial, text, timestamp} from 'drizzle-orm/pg-core';
 import {sql} from 'drizzle-orm';
 
 /**
@@ -88,3 +88,32 @@ export const settings = pgTable('settings', {
   value: jsonb('value').notNull(),
   updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
 });
+
+/** Eventos cargados a mano desde el back-office (ferias, conciertos, fiestas que no traen las otras fuentes). */
+export const events = pgTable(
+  'events',
+  {
+    id: serial('id').primaryKey(),
+    title: text('title').notNull(),
+    description: text('description'),
+    category: text('category').notNull(),
+    /** Id de la ciudad de la agenda (src/lib/events-config.ts). */
+    city: text('city').notNull(),
+    venue: text('venue'),
+    address: text('address'),
+    lat: doublePrecision('lat'),
+    lon: doublePrecision('lon'),
+    startDate: date('start_date', {mode: 'string'}).notNull(),
+    endDate: date('end_date', {mode: 'string'}),
+    /** Horario en texto libre («21:00», «De 10 a 14 h»). */
+    timeText: text('time_text'),
+    free: boolean('free').notNull().default(false),
+    priceFrom: doublePrecision('price_from'),
+    url: text('url'),
+    imageUrl: text('image_url'),
+    published: boolean('published').notNull().default(true),
+    createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
+  },
+  (t) => [check('events_title_len', sql`char_length(${t.title}) between 1 and 140`), check('events_dates', sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`)]
+);

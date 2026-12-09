@@ -4,6 +4,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {ArrowDownUp, BusFront, Footprints, LocateFixed, MapPin, TramFront, TrainFront, X} from 'lucide-react';
 import type {Stop} from '@/lib/types';
+import {modeLabel} from '@/lib/regions-config';
 import {formatDistance, normalize} from '@/lib/geo';
 import type {Journey, RouteResponse} from '@/lib/routing/types';
 
@@ -71,7 +72,7 @@ function StopField({label, value, onChange, stops, modeNames, myLocation, onMyLo
                   return <Icon size={15} className="shrink-0 text-brand" aria-hidden />;
                 })()}
                 <span className="truncate">{s.name}</span>
-                <span className="ml-auto shrink-0 text-xs text-muted">{modeNames[kindOf(s)]}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted">{modeLabel(kindOf(s), s.nucleo, modeNames[kindOf(s)])}</span>
               </button>
             </li>
           ))}

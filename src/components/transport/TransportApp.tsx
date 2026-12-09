@@ -8,7 +8,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import {MAP_STYLE} from '@/config/site';
 import {NUCLEOS, type DeparturesResponse, type Line, type NucleoId, type Stop} from '@/lib/types';
 import {distanceM, formatDistance, normalize, textOn} from '@/lib/geo';
-import type {RegionsConfig} from '@/lib/regions-config';
+import {modeLabel, type RegionsConfig} from '@/lib/regions-config';
 import {DEFAULT_MAP_SETTINGS, type MapSettings} from '@/lib/map-settings';
 import type {Journey} from '@/lib/routing/types';
 import JourneyPlanner from './JourneyPlanner';
@@ -144,6 +144,18 @@ function useDepartures(stopId: string | null, limit: number, kind?: 'bus' | 'met
 function DepartureRows({data, lines, lineFilter}: {data: DeparturesResponse; lines: Line[]; lineFilter?: string | null}) {
   const t = useTranslations('Stop');
   const rows = lineFilter ? data.departures.filter((d) => d.line === lineFilter) : data.departures;
+  if (data.noSchedule) {
+    return (
+      <p className="text-sm text-muted">
+        {t('noSchedule')}{' '}
+        {data.noSchedule.url && (
+          <a href={data.noSchedule.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline">
+            {t('officialSite')}
+          </a>
+        )}
+      </p>
+    );
+  }
   if (!data.inRange) return <p className="text-sm text-muted">{t('outOfRange', {to: data.feedTo.split('-').reverse().join('/')})}</p>;
   if (!rows.length) return <p className="text-sm text-muted">{t('empty')}</p>;
   return (
@@ -208,7 +220,7 @@ function StopPanel({stop, lines, onClose, lineFilter}: {stop: Stop; lines: Line[
         {state === 'error' && !data && <p className="py-3 text-sm text-muted">{t('error')}</p>}
         {data && <DepartureRows data={data} lines={lines} lineFilter={lineFilter} />}
       </div>
-      <p className="mt-2 text-[11px] text-muted">{data?.realtimeOk ? t('realtimeNote') : stop.kind === 'bus' ? t('busNote') : stop.kind === 'metro' ? t('metroNote') : stop.kind === 'emt' ? t(stop.nucleo === 'malaga' ? 'emtLiveNote' : 'emtNote') : t('scheduleNote')}</p>
+      <p className="mt-2 text-[11px] text-muted">{data?.realtimeOk ? t('realtimeNote') : stop.kind === 'bus' ? t('busNote') : stop.kind === 'metro' ? t('metroNote') : stop.kind === 'emt' ? t(stop.nucleo === 'malaga' ? 'emtLiveNote' : stop.nucleo === 'cadiz' ? 'emtOsmNote' : 'emtNote') : t('scheduleNote')}</p>
     </section>
   );
 }
@@ -229,7 +241,7 @@ function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; line
         </span>
       </span>
       <span className="mt-2 block space-y-1">
-        {data && data.departures.length === 0 && <span className="block text-xs text-muted">{t('noDepartures')}</span>}
+        {data && !data.noSchedule && data.departures.length === 0 && <span className="block text-xs text-muted">{t('noDepartures')}</span>}
         {data?.departures.map((d, i) => (
           <span key={i} className="flex items-center gap-2 text-sm">
             <LineBadge line={d.line} lines={lines} />
@@ -809,9 +821,9 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
               aria-pressed={mode === m}
               disabled={!avail(m, nucleo)}
               title={!avail(m, nucleo) ? t('noService') : undefined}
-              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold sm:gap-1.5 sm:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-ink text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
+              className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold sm:gap-1.5 sm:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? 'bg-junta text-white' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}
             >
-              {m === 'train' ? <TrainFront size={14} aria-hidden className="hidden sm:block" /> : m === 'metro' ? <TramFront size={14} aria-hidden className="hidden sm:block" /> : <BusFront size={14} aria-hidden className="hidden sm:block" />} {modeName}
+              {m === 'train' ? <TrainFront size={14} aria-hidden className="hidden sm:block" /> : m === 'metro' ? <TramFront size={14} aria-hidden className="hidden sm:block" /> : <BusFront size={14} aria-hidden className="hidden sm:block" />} {modeLabel(m, nucleo, modeName)}
             </button>
           ))}
         </div>
@@ -919,7 +931,7 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
           tab === 'map' &&
           (mode !== 'bus' ? (
             <div role="group" aria-label={t('lines')} className="flex gap-1.5 overflow-x-auto cv-scroll-hide">
-              <button onClick={() => setLineFilter(null)} aria-pressed={!lineFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold shadow-sm ${!lineFilter ? 'border-ink bg-ink text-white' : 'border-border bg-surface hover:bg-paper'}`}>
+              <button onClick={() => setLineFilter(null)} aria-pressed={!lineFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold shadow-sm ${!lineFilter ? 'border-junta bg-junta text-white' : 'border-border bg-surface hover:bg-paper'}`}>
                 {t('allLines')}
               </button>
               {nucleoLines.map((l) => (

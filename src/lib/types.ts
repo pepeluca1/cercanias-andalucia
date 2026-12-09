@@ -49,6 +49,8 @@ export interface DeparturesResponse {
   feedFrom: string;
   feedTo: string;
   inRange: boolean;
+  /** Sin horario propio (la empresa no publica datos abiertos): se remite a su web oficial. */
+  noSchedule?: {url: string};
   departures: Departure[];
 }
 
@@ -78,5 +80,6 @@ export const METRO_AREAS: {id: string; name: string}[] = [
 ];
 export const EMT_AREAS: {id: string; name: string}[] = [
   {id: 'sevilla', name: 'Sevilla'},
-  {id: 'malaga', name: 'Málaga'}
+  {id: 'malaga', name: 'Málaga'},
+  {id: 'cadiz', name: 'Cádiz'}
 ];

@@ -107,7 +107,7 @@ function Master({id, title, hint, initial, save}: {id: string; title: string; hi
     <section aria-labelledby={`h-${id}`} className="rounded-2xl border border-border bg-paper p-4">
       <h2 id={`h-${id}`} className="font-display text-lg font-bold">{title}</h2>
       <p className="mt-0.5 text-sm text-muted">{hint}</p>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id={`dnd-${id}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <ul className="mt-3 grid gap-2">
             {items.map((i) => (

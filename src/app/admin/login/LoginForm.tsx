@@ -3,6 +3,7 @@
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {authClient} from '@/lib/auth-client';
+import {TRUST_DEVICE_WEEKS} from '@/lib/auth-config';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [trust, setTrust] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,7 +35,7 @@ export default function LoginForm() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const {error: err} = useBackup ? await authClient.twoFactor.verifyBackupCode({code: code.trim()}) : await authClient.twoFactor.verifyTotp({code: code.replace(/\s/g, '')});
+    const {error: err} = useBackup ? await authClient.twoFactor.verifyBackupCode({code: code.trim(), trustDevice: trust}) : await authClient.twoFactor.verifyTotp({code: code.replace(/\s/g, ''), trustDevice: trust});
     setBusy(false);
     if (err) return fail(err.status);
     router.replace('/admin/zonas');
@@ -61,6 +63,10 @@ export default function LoginForm() {
       <label className="grid gap-1 text-sm font-medium">
         {useBackup ? 'Código de respaldo' : 'Código de la app de autenticación'}
         <input inputMode={useBackup ? 'text' : 'numeric'} autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => setCode(e.target.value)} className={`${input} font-mono tracking-widest`} />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} className="h-4 w-4 accent-[var(--color-junta)]" />
+        Confiar en este equipo {TRUST_DEVICE_WEEKS} semanas
       </label>
       {error && <p role="alert" className="text-sm text-transport">{error}</p>}
       <button disabled={busy} className={button}>{busy ? 'Verificando…' : 'Verificar'}</button>

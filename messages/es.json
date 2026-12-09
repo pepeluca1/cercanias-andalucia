@@ -70,6 +70,9 @@
     "onTime": "En hora",
     "busNote": "Horario programado de la Red de Consorcios de Transporte de Andalucía. No incluye retrasos ni incidencias, y en festivos puede mostrar servicios que no circulan.",
     "metroNote": "Horario programado del metro (GTFS oficial). No incluye retrasos ni incidencias.",
+    "noSchedule": "Esta línea urbana no tiene horario en la web: su empresa no publica datos abiertos. Consúltalo en su web oficial.",
+    "officialSite": "Web de la empresa",
+    "emtOsmNote": "Paradas y recorridos © colaboradores de OpenStreetMap (ODbL). Sin horarios ni tiempo real.",
     "emtNote": "Horario programado del autobús urbano (GTFS oficial). No incluye retrasos ni incidencias.",
     "emtLiveNote": "Horario programado de la EMT de Málaga (GTFS oficial). No incluye retrasos ni incidencias; los autobuses del mapa se actualizan cada minuto."
   },
@@ -132,7 +135,7 @@
     "metros": "Metro y urbano: el Metro de Sevilla (línea 1), el Metro de Granada (línea 1), el Metro de Málaga y los autobuses urbanos de TUSSAM (Sevilla) y de la EMT (Málaga). Son horarios programados."
   },
   "Footer": {
-    "note": "Datos abiertos de Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base © OpenStreetMap contributors, servido por OpenFreeMap. Proyecto independiente, no afiliado a ninguna de estas entidades.",
+    "note": "Datos abiertos de Renfe Cercanías, Metro de Sevilla, Metro de Granada, Metro de Málaga, TUSSAM, la EMT de Málaga (Ayuntamiento de Málaga, CC BY 4.0) y la Red de Consorcios de Transporte de Andalucía (Junta de Andalucía). Mapa base y paradas y recorridos de los urbanos de Cádiz © OpenStreetMap contributors (ODbL), el mapa servido por OpenFreeMap. Proyecto independiente, no afiliado a ninguna de estas entidades.",
     "updates": "Fuentes de datos y fecha de actualización",
     "updated": "actualizado el {date}",
     "processed": "Datos procesados (convertidos y simplificados por este proyecto) a partir de datos abiertos del Punto de Acceso Nacional de Transporte Multimodal del Ministerio de Transportes y Movilidad Sostenible (MITRAMS).",
@@ -187,25 +190,38 @@
     "synopsis": "Sinopsis"
   },
   "Events": {
-    "title": "Eventos en Andalucía: conciertos, teatro y deportes por ciudad",
-    "description": "Agenda de conciertos, teatro, deportes y espectáculos en Sevilla, Málaga, Granada y la Bahía de Cádiz, con enlace a las entradas.",
+    "title": "Eventos en Andalucía: conciertos, ferias y planes por ciudad",
+    "description": "Agenda de conciertos, teatro, exposiciones, ferias y planes gratis en Sevilla, Málaga, Granada y la Bahía de Cádiz.",
     "eyebrow": "Eventos",
     "h1": "Eventos en Andalucía",
-    "lead": "Elige tu ciudad y mira los próximos conciertos, obras de teatro, partidos y espectáculos.",
+    "lead": "Elige tu ciudad y mira los próximos conciertos, exposiciones, ferias, obras de teatro y planes gratis.",
     "cityLabel": "Ciudad",
     "categoryLabel": "Categoría",
     "listTitle": "Próximos eventos en {city}",
     "tickets": "Entradas",
     "none": "No hay eventos próximos con este filtro.",
     "error": "No hemos podido cargar los eventos ahora mismo. Vuelve a intentarlo en unos minutos.",
-    "notConfigured": "La agenda de eventos aún no está configurada.",
+    "notConfigured": "Todavía no hay eventos en esta ciudad.",
     "source": "Eventos y entradas de Ticketmaster. Los precios son orientativos (desde); consulta la web de venta antes de comprar.",
     "cat": {
       "all": "Todos",
       "music": "Música",
       "arts": "Teatro y artes",
       "sports": "Deportes",
-      "other": "Otros"
+      "other": "Otros",
+      "exhibition": "Exposiciones",
+      "family": "Familia y talleres",
+      "fair": "Ferias y jornadas"
+    },
+    "moreInfo": "Más información",
+    "free": "Gratis",
+    "until": "Hasta el {date}",
+    "from": "Desde {price}",
+    "sources": "Fuentes: eventos añadidos por nosotros, la Agenda Cultural de Andalucía (Junta de Andalucía) y Ticketmaster. Los horarios y precios son orientativos: confirma en la web del organizador.",
+    "src": {
+      "manual": "Recomendado",
+      "junta": "Agenda Cultural de Andalucía",
+      "ticketmaster": "Ticketmaster"
     }
   },
   "Route": {
