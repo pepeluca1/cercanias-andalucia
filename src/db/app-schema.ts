@@ -1,4 +1,4 @@
-import {boolean, check, date, doublePrecision, integer, jsonb, pgTable, primaryKey, serial, text, timestamp} from 'drizzle-orm/pg-core';
+import {boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex} from 'drizzle-orm/pg-core';
 import {sql} from 'drizzle-orm';
 
 /**
@@ -116,4 +116,20 @@ export const events = pgTable(
     updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
   },
   (t) => [check('events_title_len', sql`char_length(${t.title}) between 1 and 140`), check('events_dates', sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`)]
+);
+
+/** Paradas de taxi cargadas desde el back-office (GeoJSON de Overpass o CSV), por área (src/lib/types.ts → BUS_AREAS). */
+export const taxiStops = pgTable(
+  'taxi_stops',
+  {
+    id: serial('id').primaryKey(),
+    area: text('area').notNull(),
+    name: text('name'),
+    /** Id en la fuente (p. ej. «node/123» de OpenStreetMap), solo informativo. */
+    sourceId: text('source_id'),
+    lat: doublePrecision('lat').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    createdAt: timestamp('created_at', {withTimezone: true}).notNull().defaultNow()
+  },
+  (t) => [uniqueIndex('taxi_stops_area_pos').on(t.area, t.lat, t.lon), index('taxi_stops_area_idx').on(t.area), check('taxi_stops_name_len', sql`${t.name} is null or char_length(${t.name}) <= 120`)]
 );

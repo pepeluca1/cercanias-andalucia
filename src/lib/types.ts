@@ -81,5 +81,6 @@ export const METRO_AREAS: {id: string; name: string}[] = [
 export const EMT_AREAS: {id: string; name: string}[] = [
   {id: 'sevilla', name: 'Sevilla'},
   {id: 'malaga', name: 'Málaga'},
-  {id: 'cadiz', name: 'Cádiz'}
+  {id: 'cadiz', name: 'Cádiz'},
+  {id: 'cordoba', name: 'Córdoba'}
 ];

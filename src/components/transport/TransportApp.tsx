@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
-import {Accessibility, BusFront, Route as RouteIcon, ChevronDown, ChevronRight, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront} from 'lucide-react';
+import {Accessibility, BusFront, Route as RouteIcon, ChevronDown, ChevronRight, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront, Car} from 'lucide-react';
 import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {MAP_STYLE} from '@/config/site';
@@ -53,6 +53,27 @@ function stationIcon(): ImageData {
 }
 
 /** Icono de parada de autobús: círculo azul con autobús blanco. */
+const TAXI_YELLOW = '#f5b800';
+function taxiIcon(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.scale(64 / 48, 64 / 48);
+  g.beginPath();
+  g.arc(24, 24, 21.5, 0, Math.PI * 2);
+  g.fillStyle = TAXI_YELLOW;
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
+  g.fillStyle = '#16202c';
+  g.font = 'bold 28px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('T', 24, 26);
+  return g.getImageData(0, 0, 64, 64);
+}
+
 function busIcon(): ImageData {
   const c = document.createElement('canvas');
   c.width = c.height = 64; // mismo tamaño base que el icono de tren
@@ -264,6 +285,9 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [taxiStops, setTaxiStops] = useState<{id: number; name: string | null; lat: number; lon: number}[]>([]);
+  const [showTaxis, setShowTaxis] = useState(false);
+  const [taxiSel, setTaxiSel] = useState<{id: number; name: string | null; lat: number; lon: number} | null>(null);
   const initialArea = cfg.areaList[0]?.id ?? DEFAULT_NUCLEO;
   const initialMode: Mode = cfg.modeList.find((m) => cfg[m.id].some((a) => a.id === initialArea))?.id ?? 'train';
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -296,6 +320,19 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
       setLines(l);
     });
   }, []);
+
+  // Paradas de taxi del área (cargadas desde el back-office); la respuesta va en caché
+  useEffect(() => {
+    let off = false;
+    setTaxiSel(null);
+    fetch(`/api/taxis?area=${encodeURIComponent(nucleo)}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => !off && setTaxiStops(Array.isArray(d) ? d : []))
+      .catch(() => !off && setTaxiStops([]));
+    return () => {
+      off = true;
+    };
+  }, [nucleo]);
 
   // Metro y urbano: se cargan los datos del área elegida la primera vez que se activa el modo
   useEffect(() => {
@@ -453,6 +490,18 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         map.addLayer({id: 'stops-sel-label', type: 'symbol', source: 'stops', filter: ['==', ['get', 'id'], ''], layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-offset': [0, 2.5], 'text-anchor': 'top', 'text-allow-overlap': true}, paint: {'text-color': '#1d5eb3', 'text-halo-color': '#ffffff', 'text-halo-width': 2}});
         map.addLayer({id: 'stops-label', type: 'symbol', source: 'stops', minzoom: 11, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 2.1], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
         map.addImage('cv-bus', busIcon(), {pixelRatio: 2});
+        map.addImage('cv-taxi', taxiIcon(), {pixelRatio: 2});
+        map.addSource('taxis', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addLayer({id: 'taxis', type: 'symbol', source: 'taxis', minzoom: 10, layout: {'icon-image': 'cv-taxi', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 13, 0.9, 16, 1.2], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'taxis-label', type: 'symbol', source: 'taxis', minzoom: 15, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 1.9], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
+        map.on('click', 'taxis', (e) => {
+          const f = e.features?.[0];
+          if (!f) return;
+          const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
+          window.dispatchEvent(new CustomEvent('cv-taxi', {detail: {id: f.properties.id, name: f.properties.name || null, lat, lon}}));
+        });
+        map.on('mouseenter', 'taxis', () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', 'taxis', () => (map.getCanvas().style.cursor = ''));
         // Vehículos en circulación (trenes de Renfe y autobuses de la EMT)
         map.addSource('trains', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
         map.addLayer({id: 'trains', type: 'circle', source: 'trains', paint: {'circle-radius': 11, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}});
@@ -511,6 +560,31 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
     window.addEventListener('cv-stop', h);
     return () => window.removeEventListener('cv-stop', h);
   }, [modeStops]);
+
+  useEffect(() => {
+    const h = (e: Event) => setTaxiSel((e as CustomEvent<{id: number; name: string | null; lat: number; lon: number}>).detail);
+    window.addEventListener('cv-taxi', h);
+    return () => window.removeEventListener('cv-taxi', h);
+  }, []);
+
+  // Capa de paradas de taxi
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    (map.getSource('taxis') as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: showTaxis ? taxiStops.map((x) => ({type: 'Feature' as const, properties: {id: x.id, name: x.name ?? ''}, geometry: {type: 'Point' as const, coordinates: [x.lon, x.lat]}})) : []
+    });
+    if (!showTaxis) {
+      setTaxiSel(null);
+      return;
+    }
+    // Al activar la capa (o cambiar de área con ella activa) se encuadran las paradas
+    if (!taxiStops.length) return;
+    const lons = taxiStops.map((x) => x.lon);
+    const lats = taxiStops.map((x) => x.lat);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {padding: {top: 190, bottom: 120, left: 40, right: 40}, duration: 800, maxZoom: 15});
+  }, [mapReady, showTaxis, taxiStops]);
 
   // Pintar datos según modo, región y línea
   useEffect(() => {
@@ -1025,6 +1099,33 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
             <NearbyItem key={stop.id} stop={stop} dist={dist} lines={allLines} onPick={pickStop} />
           ))}
         </ul>
+        </div>
+      )}
+
+      {/* Paradas de taxi: botón para mostrarlas y ficha de la parada elegida */}
+      {taxiStops.length > 0 && tab === 'map' && (
+        <button
+          onClick={() => setShowTaxis((v) => !v)}
+          aria-pressed={showTaxis}
+          title={t('taxiToggle')}
+          className={`absolute bottom-[9.5rem] right-[10px] z-10 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm md:bottom-[5.5rem] ${showTaxis ? 'border-[#f5b800] bg-[#f5b800] text-[#16202c]' : 'border-border bg-surface text-ink hover:bg-paper'}`}
+        >
+          <Car size={15} aria-hidden /> {t('taxis')}
+        </button>
+      )}
+      {taxiSel && showTaxis && tab === 'map' && (
+        <div role="dialog" aria-label={t('taxiStop')} className="absolute bottom-[5rem] left-3 right-3 z-20 rounded-2xl border border-border bg-surface p-3 shadow-lg md:bottom-6 md:right-auto md:w-80">
+          <div className="flex items-start gap-2">
+            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f5b800] text-sm font-extrabold text-[#16202c]" aria-hidden>T</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('taxiStop')}</p>
+              <p className="break-words text-sm font-bold">{taxiSel.name ?? t('taxiStop')}</p>
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${taxiSel.lat},${taxiSel.lon}&travelmode=walking`} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-brand underline">
+                <Navigation size={14} aria-hidden /> {t('taxiHow')}
+              </a>
+            </div>
+            <button onClick={() => setTaxiSel(null)} aria-label={t('close')} className="rounded-lg p-1.5 text-muted hover:bg-border/50"><X size={16} aria-hidden /></button>
+          </div>
         </div>
       )}
 
