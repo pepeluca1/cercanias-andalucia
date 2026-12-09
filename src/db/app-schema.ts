@@ -78,3 +78,13 @@ export const importRuns = pgTable('import_runs', {
   status: text('status').notNull(),
   message: text('message')
 });
+
+/**
+ * Ajustes del back-office: clave → valor JSON. Hoy solo existe la clave `map` (zoom del mapa);
+ * se validan en src/lib/map-settings.ts, que también define los valores por defecto.
+ */
+export const settings = pgTable('settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
+});

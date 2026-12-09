@@ -1,14 +1,15 @@
 import type {Metadata} from 'next';
 import {Suspense} from 'react';
-import {Clapperboard, ExternalLink, Map as MapIcon, Star} from 'lucide-react';
+import {Clapperboard, ExternalLink, Map as MapIcon} from 'lucide-react';
 import {getTranslations} from '@/i18n/server';
 import {routing} from '@/i18n/routing';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import CityPicker from '@/components/CityPicker';
+import FilmGrid from '@/components/FilmGrid';
 import {SITE} from '@/config/site';
 import {CINEMA_CITIES, findCinemaCity} from '@/lib/cinema-config';
-import {POSTER_BASE, getNowPlaying, getUpcoming, tmdbConfigured, type Film} from '@/lib/tmdb';
+import {POSTER_BASE, getNowPlaying, getUpcoming, tmdbConfigured} from '@/lib/tmdb';
 
 type Props = {params: Promise<{locale: string}>; searchParams: Promise<{ciudad?: string}>};
 const OG_LOCALE: Record<string, string> = {es: 'es_ES', en: 'en_GB'};
@@ -23,32 +24,6 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
     alternates: {canonical: url, languages: {...Object.fromEntries(routing.locales.map((l) => [l, `${SITE.url}/${l}/cartelera`])), 'x-default': `${SITE.url}/${routing.defaultLocale}/cartelera`}},
     openGraph: {title: t('title'), description: t('description'), url, siteName: SITE.name, locale: OG_LOCALE[locale] ?? 'es_ES', type: 'website'}
   };
-}
-
-function FilmGrid({films, locale, label}: {films: Film[]; locale: string; label: string}) {
-  const fmt = new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
-  return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label={label}>
-      {films.map((f) => (
-        <li key={f.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${POSTER_BASE}${f.poster}`} alt="" width={342} height={513} loading="lazy" className="aspect-[2/3] w-full bg-paper object-cover" />
-          <div className="flex flex-1 flex-col gap-1 p-3">
-            <h3 className="font-display text-sm font-bold leading-snug">{f.title}</h3>
-            <p className="flex items-center gap-2 text-xs text-muted">
-              {f.release && <span>{fmt.format(new Date(f.release))}</span>}
-              {f.rating && (
-                <span className="inline-flex items-center gap-0.5">
-                  <Star size={12} aria-hidden className="fill-current" /> {f.rating}
-                </span>
-              )}
-            </p>
-            {f.overview && <p className="line-clamp-3 text-xs text-muted">{f.overview}</p>}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export default async function Page({params, searchParams}: Props) {
@@ -79,7 +54,7 @@ export default async function Page({params, searchParams}: Props) {
           <h2 id="peliculas" className="font-display text-2xl font-bold">{t('nowTitle')}</h2>
           <p className="mt-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">{t('scheduleNote', {city: city.name})}</p>
           {now && now.length > 0 ? (
-            <div className="mt-5"><FilmGrid films={now} locale={locale} label={t('nowTitle')} /></div>
+            <div className="mt-5"><FilmGrid films={now} locale={locale} label={t('nowTitle')} posterBase={POSTER_BASE} closeLabel={t('closeFilm')} noSynopsis={t('noSynopsis')} synopsisLabel={t('synopsis')} /></div>
           ) : (
             <p className="mt-5 text-muted">{tmdbConfigured() ? t('filmsError') : t('filmsNotConfigured')}</p>
           )}
@@ -119,7 +94,7 @@ export default async function Page({params, searchParams}: Props) {
         {upcoming.length > 0 && (
           <section aria-labelledby="proximos" className="mt-12">
             <h2 id="proximos" className="font-display text-2xl font-bold">{t('soonTitle')}</h2>
-            <div className="mt-5"><FilmGrid films={upcoming} locale={locale} label={t('soonTitle')} /></div>
+            <div className="mt-5"><FilmGrid films={upcoming} locale={locale} label={t('soonTitle')} posterBase={POSTER_BASE} closeLabel={t('closeFilm')} noSynopsis={t('noSynopsis')} synopsisLabel={t('synopsis')} /></div>
           </section>
         )}
 

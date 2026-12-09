@@ -26,7 +26,7 @@
     "searchLines": "Lines",
     "close": "Close",
     "locate": "My location",
-    "locateDenied": "Could not get your location. Check your browser permissions.",
+    "locateDenied": "We don't have permission to use your location. On iPhone: Settings › Privacy & Security › Location Services › Safari (or your browser) › \"While Using the App\", then reload the page. On Android or desktop: allow location from the padlock in the address bar.",
     "tabMap": "Map",
     "tabNearby": "Near you",
     "alertsCount": "{count, plural, one {# Renfe alert} other {# Renfe alerts}}",
@@ -44,7 +44,10 @@
     "favRemoveLabel": "Remove as favourite area",
     "favRemoveTitle": "This is your favourite area: it opens on entry. Tap to remove it",
     "favAddLabel": "Use this area on entry",
-    "favAddTitle": "Use this area as your favourite: it will always open on entry"
+    "favAddTitle": "Use this area as your favourite: it will always open on entry",
+    "locateUnavailable": "We couldn't work out your position. Check that device location is on and that you have signal or GPS.",
+    "locateTimeout": "Your position is taking too long. Try again, ideally outdoors.",
+    "locateUnsupported": "This browser can't use location."
   },
   "Stop": {
     "nextDepartures": "Next departures",
@@ -74,11 +77,12 @@
     "title": "Near you",
     "fromRef": "From {ref}",
     "fromYou": "From your location",
-    "useLocation": "Show near me",
+    "useLocation": "Use my location",
     "locating": "Finding your location…",
     "loading": "Looking for nearby stations…",
     "empty": "No nearby stations with departures.",
-    "noDepartures": "No departures scheduled today"
+    "noDepartures": "No departures scheduled today",
+    "refresh": "Update my location"
   },
   "Page": {
     "eyebrow": "Transport",
@@ -177,7 +181,10 @@
     "showtimes": "See showtimes",
     "map": "Map",
     "soonTitle": "Coming soon",
-    "tmdb": "Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."
+    "tmdb": "Film data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "closeFilm": "Close details",
+    "noSynopsis": "No synopsis available yet.",
+    "synopsis": "Synopsis"
   },
   "Events": {
     "title": "Events in Andalusia: concerts, theatre and sports by city",
@@ -200,5 +207,30 @@
       "sports": "Sports",
       "other": "Other"
     }
+  },
+  "Route": {
+    "button": "Directions",
+    "title": "Directions",
+    "close": "Close",
+    "from": "From",
+    "to": "To",
+    "fromPlaceholder": "From: stop or my location",
+    "toPlaceholder": "To: search for a stop",
+    "myLocation": "My location",
+    "useMyLocation": "Use my location",
+    "swap": "Swap origin and destination",
+    "hint": "Choose a start and a destination to see how to get there.",
+    "loading": "Finding routes…",
+    "error": "We couldn't calculate the route. Please try again.",
+    "none": "No route found.",
+    "results": "Routes",
+    "demo": "Demo routes: schedules and stops are made up until the routing engine is connected.",
+    "min": "{n} min",
+    "walk": "Walk",
+    "walking": "{time} walking",
+    "transfers": "{count, plural, =0 {Direct} one {# transfer} other {# transfers}}",
+    "take": "Take {route} towards {headsign}",
+    "legTransit": "From {from} to {to} · {stops, plural, one {# stop} other {# stops}} · departs {time}",
+    "walkTo": "Walk to {name}"
   }
 }

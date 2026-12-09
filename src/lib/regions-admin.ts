@@ -113,6 +113,21 @@ const MODE_NAME: Record<string, string> = {train: 'Cercanías', metro: 'Metro', 
 
 /** Traduce un registro de auditoría a frases legibles. */
 function describe(action: string, detail: unknown): string[] {
+  if (action === 'settings.map') {
+    type MS = {locateZoom?: number; stopZoom?: number; areaZoom?: Record<string, number>};
+    const m = detail as {before?: MS; after?: MS} | null;
+    if (!m?.before || !m.after) return [];
+    const out: string[] = [];
+    if (m.before.locateZoom !== m.after.locateZoom) out.push(`Ajustes: zoom al localizar ${m.before.locateZoom} → ${m.after.locateZoom}`);
+    if (m.before.stopZoom !== m.after.stopZoom) out.push(`Ajustes: zoom al elegir una parada ${m.before.stopZoom ?? 'por defecto'} → ${m.after.stopZoom}`);
+    const ids = new Set([...Object.keys(m.before.areaZoom ?? {}), ...Object.keys(m.after.areaZoom ?? {})]);
+    for (const id of [...ids].sort()) {
+      const b = m.before.areaZoom?.[id];
+      const a = m.after.areaZoom?.[id];
+      if (b !== a) out.push(`Ajustes: zoom de «${id}» ${b ?? 'automático'} → ${a ?? 'automático'}`);
+    }
+    return out;
+  }
   const d = detail as {mode?: RegionMode; before?: Snap; after?: Snap} | null;
   if (!d?.before || !d.after) return [];
   const kind = action === 'modes.update' ? 'Modos' : action === 'areas.update' ? 'Áreas' : d.mode ? MODE_NAME[d.mode] : 'Zonas';

@@ -36,6 +36,13 @@
       "when": 1796600000000,
       "tag": "0004_nuevas_fuentes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796799976419,
+      "tag": "0005_ajustes",
+      "breakpoints": true
     }
   ]
 }

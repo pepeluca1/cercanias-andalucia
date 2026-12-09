@@ -26,7 +26,7 @@
     "searchLines": "Líneas",
     "close": "Cerrar",
     "locate": "Mi ubicación",
-    "locateDenied": "No se pudo obtener tu ubicación. Revisa los permisos del navegador.",
+    "locateDenied": "No tenemos permiso para usar tu ubicación. En iPhone: Ajustes › Privacidad y seguridad › Localización › Safari (o tu navegador) › «Al usar la app», y recarga la página. En Android o escritorio: permite la ubicación en el candado de la barra de direcciones.",
     "tabMap": "Mapa",
     "tabNearby": "Cerca de ti",
     "alertsCount": "{count, plural, one {# aviso de Renfe} other {# avisos de Renfe}}",
@@ -44,7 +44,10 @@
     "favRemoveLabel": "Quitar como área favorita",
     "favRemoveTitle": "Es tu área favorita: se abre al entrar. Pulsa para quitarla",
     "favAddLabel": "Usar esta área al entrar",
-    "favAddTitle": "Usar esta área como favorita: se abrirá siempre al entrar"
+    "favAddTitle": "Usar esta área como favorita: se abrirá siempre al entrar",
+    "locateUnavailable": "No se ha podido determinar tu posición. Comprueba que la localización del dispositivo está activada y que tienes cobertura o GPS.",
+    "locateTimeout": "Tu posición tarda demasiado en llegar. Inténtalo de nuevo, mejor al aire libre.",
+    "locateUnsupported": "Este navegador no permite usar la ubicación."
   },
   "Stop": {
     "nextDepartures": "Próximas salidas",
@@ -74,11 +77,12 @@
     "title": "Cerca de ti",
     "fromRef": "Desde {ref}",
     "fromYou": "Desde tu ubicación",
-    "useLocation": "Ver cerca de mí",
+    "useLocation": "Usar mi ubicación",
     "locating": "Buscando tu ubicación…",
     "loading": "Buscando estaciones cercanas…",
     "empty": "No hay estaciones cercanas con salidas.",
-    "noDepartures": "Sin salidas previstas hoy"
+    "noDepartures": "Sin salidas previstas hoy",
+    "refresh": "Actualizar mi ubicación"
   },
   "Page": {
     "eyebrow": "Transporte",
@@ -177,7 +181,10 @@
     "showtimes": "Ver horarios",
     "map": "Mapa",
     "soonTitle": "Próximos estrenos",
-    "tmdb": "Datos de películas de TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB."
+    "tmdb": "Datos de películas de TMDB. Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB.",
+    "closeFilm": "Cerrar ficha",
+    "noSynopsis": "Sin sinopsis disponible en español todavía.",
+    "synopsis": "Sinopsis"
   },
   "Events": {
     "title": "Eventos en Andalucía: conciertos, teatro y deportes por ciudad",
@@ -200,5 +207,30 @@
       "sports": "Deportes",
       "other": "Otros"
     }
+  },
+  "Route": {
+    "button": "Cómo llegar",
+    "title": "Cómo llegar",
+    "close": "Cerrar",
+    "from": "Origen",
+    "to": "Destino",
+    "fromPlaceholder": "Origen: parada o mi ubicación",
+    "toPlaceholder": "Destino: busca una parada",
+    "myLocation": "Mi ubicación",
+    "useMyLocation": "Usar mi ubicación",
+    "swap": "Intercambiar origen y destino",
+    "hint": "Elige origen y destino para ver cómo llegar.",
+    "loading": "Buscando rutas…",
+    "error": "No hemos podido calcular la ruta. Inténtalo de nuevo.",
+    "none": "No hemos encontrado ninguna ruta.",
+    "results": "Rutas",
+    "demo": "Rutas de demostración: los horarios y las paradas son inventados mientras no se conecte el motor de rutas.",
+    "min": "{n} min",
+    "walk": "A pie",
+    "walking": "{time} andando",
+    "transfers": "{count, plural, =0 {Directo} one {# transbordo} other {# transbordos}}",
+    "take": "Coge la {route} dirección {headsign}",
+    "legTransit": "De {from} a {to} · {stops, plural, one {# parada} other {# paradas}} · sale a las {time}",
+    "walkTo": "Anda hasta {name}"
   }
 }

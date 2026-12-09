@@ -11,6 +11,7 @@ async function run(fn: typeof applyAreasUpdate, input: unknown): Promise<SaveRes
     if (res.ok && res.changed) {
       updateTag('regions'); // la web pública lee los maestros con esta etiqueta de caché
       revalidatePath('/es/transporte');
+      revalidatePath('/en/transporte');
     }
     return res;
   } catch (e) {
