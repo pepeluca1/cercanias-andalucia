@@ -1,4 +1,4 @@
-# Muévete por Andalucía
+# Recorre Andalucía
 
 Web con el mismo stack que conocevalencia.es y una única sección, `/es/transporte`:
 Next.js (App Router, RSC) · Tailwind CSS 4 · next-intl · MapLibre GL + OpenFreeMap · Lucide · JSON-LD · manifest PWA · llms.txt · listo para Vercel.

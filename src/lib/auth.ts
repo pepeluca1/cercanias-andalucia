@@ -12,7 +12,7 @@ import {TRUST_DEVICE_WEEKS} from './auth-config';
 export function buildAuth(opts: {allowSignUp?: boolean; inNext?: boolean} = {}) {
   const prod = process.env.NODE_ENV === 'production';
   return betterAuth({
-    appName: 'Muévete por Andalucía',
+    appName: 'Recorre Andalucía',
     baseURL: process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_SITE_URL,
     database: drizzleAdapter(getDb(), {provider: 'pg', schema}),
     emailAndPassword: {enabled: true, disableSignUp: !opts.allowSignUp, minPasswordLength: 12, maxPasswordLength: 128},
@@ -29,7 +29,7 @@ export function buildAuth(opts: {allowSignUp?: boolean; inNext?: boolean} = {}) 
       }
     },
     advanced: {useSecureCookies: prod},
-    plugins: [twoFactor({issuer: 'Muévete por Andalucía', trustDeviceMaxAge: TRUST_DEVICE_WEEKS * 7 * 24 * 3600}), ...(opts.inNext === false ? [] : [nextCookies()])]
+    plugins: [twoFactor({issuer: 'Recorre Andalucía', trustDeviceMaxAge: TRUST_DEVICE_WEEKS * 7 * 24 * 3600}), ...(opts.inNext === false ? [] : [nextCookies()])]
   });
 }
 

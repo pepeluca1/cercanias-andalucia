@@ -1,8 +1,11 @@
-import {NextResponse} from 'next/server';
+import {NextResponse, type NextRequest} from 'next/server';
 import {getEmtLines} from '@/lib/emt';
+import {getEmtVehicles} from '@/lib/emt-rt';
+import {getRtUrls} from '@/lib/rt-admin';
 
 /**
- * Posición en tiempo real de los autobuses de la EMT de Málaga.
+ * Posición en tiempo real de los autobuses urbanos (`?area=`): GTFS-RT con las URLs del back-office; en Málaga, si no hay, el CSV del Ayuntamiento.
+ * EMT de Málaga:
  * Fuente: CSV de datos abiertos del Ayuntamiento de Málaga (se actualiza cada minuto, CC BY 4.0).
  * Columnas: codBus, codLinea, sentido, lon, lat, codParIni, last_update.
  */
@@ -76,7 +79,11 @@ async function refresh() {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const area = req.nextUrl.searchParams.get('area') ?? 'malaga';
+  // Con URL de posiciones GTFS-RT configurada en el back-office se usa esa; Málaga, si no, el CSV de datos abiertos.
+  if ((await getRtUrls(area)).vehicles) return NextResponse.json(await getEmtVehicles(area), {headers: {'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=30'}});
+  if (area !== 'malaga') return NextResponse.json({ok: false, updatedAt: null, vehicles: []}, {status: 404});
   if (!cached || Date.now() - cached.at > TTL) {
     inflight ??= refresh().finally(() => (inflight = null));
     await inflight;

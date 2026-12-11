@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
-import {Accessibility, BusFront, Route as RouteIcon, ChevronDown, ChevronRight, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront, Car} from 'lucide-react';
+import {Accessibility, BusFront, Route as RouteIcon, ChevronDown, ChevronRight, TramFront, Crosshair, TriangleAlert, MapIcon, MapPin, Search, X, Navigation, Star, TrainFront, Car, Radio} from 'lucide-react';
 import type {Map as MLMap, GeoJSONSource} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {MAP_STYLE} from '@/config/site';
@@ -71,6 +71,25 @@ function taxiIcon(): ImageData {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('T', 24, 26);
+  return g.getImageData(0, 0, 64, 64);
+}
+
+function userIcon(): ImageData {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.scale(64 / 48, 64 / 48);
+  g.beginPath();
+  g.arc(24, 24, 22, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(29,94,179,0.18)';
+  g.fill();
+  g.beginPath();
+  g.arc(24, 24, 11.5, 0, Math.PI * 2);
+  g.fillStyle = '#1d5eb3';
+  g.fill();
+  g.lineWidth = 3.5;
+  g.strokeStyle = '#ffffff';
+  g.stroke();
   return g.getImageData(0, 0, 64, 64);
 }
 
@@ -277,7 +296,7 @@ function NearbyItem({stop, dist, lines, onPick}: {stop: Stop; dist: number; line
 }
 
 /** `regions`: zonas activas por modo, ya ordenadas y con su nombre (se gestionan desde el back-office). */
-export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SETTINGS}: {regions: RegionsConfig; mapSettings?: MapSettings}) {
+export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SETTINGS, rtAreas = []}: {regions: RegionsConfig; mapSettings?: MapSettings; rtAreas?: string[]}) {
   const t = useTranslations('Map');
   const locale = useLocale();
   const nt = useTranslations('Nearby');
@@ -287,6 +306,9 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
   const [mapReady, setMapReady] = useState(false);
   const [taxiStops, setTaxiStops] = useState<{id: number; name: string | null; lat: number; lon: number}[]>([]);
   const [showTaxis, setShowTaxis] = useState(false);
+  // «En vivo»: posiciones de trenes y autobuses en tiempo real; siempre arranca desactivado
+  const [live, setLive] = useState(false);
+  const toggleLive = () => setLive((v) => !v);
   const [taxiSel, setTaxiSel] = useState<{id: number; name: string | null; lat: number; lon: number} | null>(null);
   const initialArea = cfg.areaList[0]?.id ?? DEFAULT_NUCLEO;
   const initialMode: Mode = cfg.modeList.find((m) => cfg[m.id].some((a) => a.id === initialArea))?.id ?? 'train';
@@ -307,7 +329,7 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
   const [query, setQuery] = useState('');
   const [user, setUser] = useState<{lat: number; lon: number} | null>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
-  const [alerts, setAlerts] = useState<{id: string; header: string; description: string; nucleos: string[]}[]>([]);
+  const [alerts, setAlerts] = useState<{id: string; header: string; description: string}[]>([]);
   const [alertOpen, setAlertOpen] = useState(false);
   const [planner, setPlanner] = useState(false);
   const [nearbyDesk, setNearbyDesk] = useState(false); // panel «Cerca de ti» en escritorio
@@ -361,13 +383,13 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
 
   // Autobuses en tiempo real de la EMT (cada 20 s)
   useEffect(() => {
-    if (mode !== 'emt' || nucleo !== 'malaga') {
+    if (!live || mode !== 'emt' || !rtAreas.includes(nucleo)) {
       setEmtVehicles([]);
       return;
     }
     let off = false;
     const load = () =>
-      fetch('/api/emt/vehicles')
+      fetch(`/api/emt/vehicles?area=${nucleo}`)
         .then((r) => r.json())
         .then((d) => !off && setEmtVehicles(d.vehicles ?? []))
         .catch(() => {});
@@ -377,7 +399,7 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
       off = true;
       clearInterval(t);
     };
-  }, [mode, nucleo]);
+  }, [mode, nucleo, live]);
 
   // Autobuses de la Red de Consorcios: se cargan la primera vez que se activa el modo
   useEffect(() => {
@@ -400,6 +422,10 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
   // Tiempo real: trenes en circulación (cada 20 s) y avisos (cada 2 min)
   useEffect(() => {
     if (mode !== 'train') return;
+    if (!live) {
+      setVehicles([]);
+      return;
+    }
     let off = false;
     const loadV = () =>
       fetch('/api/cercanias/vehicles')
@@ -412,16 +438,18 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
       off = true;
       clearInterval(t);
     };
-  }, [mode]);
+  }, [mode, live]);
 
   useEffect(() => {
-    if (mode !== 'train') {
+    // Avisos: Renfe en Cercanías; en urbano, los del GTFS-RT del operador cuando lo publica (Córdoba)
+    const url = mode === 'train' ? `/api/cercanias/alerts?nucleo=${nucleo}&lang=${locale}` : mode === 'emt' && rtAreas.includes(nucleo) ? `/api/emt/alerts?area=${nucleo}&lang=${locale}` : null;
+    if (!url) {
       setAlerts([]);
       return;
     }
     let off = false;
     const loadA = () =>
-      fetch(`/api/cercanias/alerts?nucleo=${nucleo}&lang=${locale}`)
+      fetch(url)
         .then((r) => r.json())
         .then((d) => !off && setAlerts(d.alerts ?? []))
         .catch(() => {});
@@ -480,19 +508,22 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         map.addLayer({id: 'journey-casing', type: 'line', source: 'journey', filter: ['==', ['geometry-type'], 'LineString'], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 8}});
         map.addLayer({id: 'journey-transit', type: 'line', source: 'journey', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'mode'], 'transit']], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['get', 'color'], 'line-width': 5}});
         map.addLayer({id: 'journey-walk', type: 'line', source: 'journey', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!=', ['get', 'mode'], 'transit']], layout: {'line-join': 'round'}, paint: {'line-color': '#16202c', 'line-width': 3.5, 'line-dasharray': [1, 1.6]}});
-        map.addLayer({id: 'journey-pts', type: 'circle', source: 'journey', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-radius': 7, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3}});
+        map.addLayer({id: 'journey-pts', type: 'circle', source: 'journey', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-radius': 6, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3}});
         map.addLayer({id: 'lines-casing', type: 'line', source: 'lines', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': 7, 'line-opacity': ['get', 'op']}});
         map.addLayer({id: 'lines', type: 'line', source: 'lines', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': ['get', 'color'], 'line-width': 4, 'line-opacity': ['get', 'op']}});
         map.addImage('cv-station', stationIcon(), {pixelRatio: 2});
         map.addImage('cv-metro', metroIcon(), {pixelRatio: 2});
-        map.addLayer({id: 'stops', type: 'symbol', source: 'stops', layout: {'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.85, 12, 1.15, 15, 1.45], 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
-        map.addLayer({id: 'stops-sel', type: 'circle', source: 'stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 25, 'circle-color': 'rgba(29,94,179,0.14)', 'circle-stroke-color': '#1d5eb3', 'circle-stroke-width': 4}});
+        map.addLayer({id: 'stops', type: 'symbol', source: 'stops', layout: {'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.722, 12, 0.977, 15, 1.232], 'icon-allow-overlap': true, 'icon-ignore-placement': true}});
+        map.addLayer({id: 'stops-sel', type: 'circle', source: 'stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 21, 'circle-color': 'rgba(29,94,179,0.14)', 'circle-stroke-color': '#1d5eb3', 'circle-stroke-width': 4}});
         map.addLayer({id: 'stops-sel-label', type: 'symbol', source: 'stops', filter: ['==', ['get', 'id'], ''], layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-offset': [0, 2.5], 'text-anchor': 'top', 'text-allow-overlap': true}, paint: {'text-color': '#1d5eb3', 'text-halo-color': '#ffffff', 'text-halo-width': 2}});
         map.addLayer({id: 'stops-label', type: 'symbol', source: 'stops', minzoom: 11, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 2.1], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
         map.addImage('cv-bus', busIcon(), {pixelRatio: 2});
         map.addImage('cv-taxi', taxiIcon(), {pixelRatio: 2});
+        map.addImage('cv-user', userIcon(), {pixelRatio: 2});
+        map.addSource('user', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+        map.addLayer({id: 'user', type: 'symbol', source: 'user', layout: {'icon-image': 'cv-user', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': 0.85}});
         map.addSource('taxis', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-        map.addLayer({id: 'taxis', type: 'symbol', source: 'taxis', minzoom: 10, layout: {'icon-image': 'cv-taxi', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 13, 0.9, 16, 1.2], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'taxis', type: 'symbol', source: 'taxis', minzoom: 10, layout: {'icon-image': 'cv-taxi', 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.51, 13, 0.765, 16, 1.02], 'icon-allow-overlap': true}});
         map.addLayer({id: 'taxis-label', type: 'symbol', source: 'taxis', minzoom: 15, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 1.9], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
         map.on('click', 'taxis', (e) => {
           const f = e.features?.[0];
@@ -504,15 +535,15 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         map.on('mouseleave', 'taxis', () => (map.getCanvas().style.cursor = ''));
         // Vehículos en circulación (trenes de Renfe y autobuses de la EMT)
         map.addSource('trains', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-        map.addLayer({id: 'trains', type: 'circle', source: 'trains', paint: {'circle-radius': 11, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}});
-        map.addLayer({id: 'trains-label', type: 'symbol', source: 'trains', layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 10, 'text-allow-overlap': true, 'text-ignore-placement': true}, paint: {'text-color': ['get', 'text']}});
+        map.addLayer({id: 'trains', type: 'circle', source: 'trains', paint: {'circle-radius': 9.35, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}});
+        map.addLayer({id: 'trains-label', type: 'symbol', source: 'trains', layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 9, 'text-allow-overlap': true, 'text-ignore-placement': true}, paint: {'text-color': ['get', 'text']}});
         map.addSource('bus-stops', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 45, clusterMaxZoom: 12});
         // Todas las paradas como puntos pequeños (sin agrupar) y, encima, un icono de bus por cada grupo cercano.
         map.addSource('bus-dots', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-        map.addLayer({id: 'bus-dots', type: 'circle', source: 'bus-dots', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.6, 12, 2.8], 'circle-color': JUNTA_GREEN, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 0.8, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12.5, 0.9, 13.5, 0]}, maxzoom: 13.5});
-        map.addLayer({id: 'bus-clusters', type: 'symbol', source: 'bus-stops', filter: ['has', 'point_count'], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.85, 12, 1.15], 'icon-allow-overlap': true}});
-        map.addLayer({id: 'bus-stops', type: 'symbol', source: 'bus-stops', filter: ['!', ['has', 'point_count']], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.85, 13, 1.15, 16, 1.45], 'icon-allow-overlap': true}});
-        map.addLayer({id: 'bus-sel', type: 'circle', source: 'bus-stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 25, 'circle-color': 'rgba(29,94,179,0.14)', 'circle-stroke-color': '#1d5eb3', 'circle-stroke-width': 4}});
+        map.addLayer({id: 'bus-dots', type: 'circle', source: 'bus-dots', paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.36, 12, 2.38], 'circle-color': JUNTA_GREEN, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 0.8, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 12.5, 0.9, 13.5, 0]}, maxzoom: 13.5});
+        map.addLayer({id: 'bus-clusters', type: 'symbol', source: 'bus-stops', filter: ['has', 'point_count'], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.722, 12, 0.977], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'bus-stops', type: 'symbol', source: 'bus-stops', filter: ['!', ['has', 'point_count']], layout: {'icon-image': 'cv-bus', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.722, 13, 0.977, 16, 1.232], 'icon-allow-overlap': true}});
+        map.addLayer({id: 'bus-sel', type: 'circle', source: 'bus-stops', filter: ['==', ['get', 'id'], ''], paint: {'circle-radius': 21, 'circle-color': 'rgba(29,94,179,0.14)', 'circle-stroke-color': '#1d5eb3', 'circle-stroke-width': 4}});
         map.addLayer({id: 'bus-sel-label', type: 'symbol', source: 'bus-stops', filter: ['==', ['get', 'id'], ''], layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-offset': [0, 2.5], 'text-anchor': 'top', 'text-allow-overlap': true}, paint: {'text-color': '#1d5eb3', 'text-halo-color': '#ffffff', 'text-halo-width': 2}});
         map.addLayer({id: 'bus-label', type: 'symbol', source: 'bus-stops', minzoom: 14, filter: ['!', ['has', 'point_count']], layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 2.1], 'text-anchor': 'top', 'text-optional': true}, paint: {'text-color': '#16202c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5}});
         map.on('click', 'bus-clusters', async (e) => {
@@ -539,6 +570,7 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         });
         map.on('mouseenter', 'stops', () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', 'stops', () => (map.getCanvas().style.cursor = ''));
+        map.moveLayer('user'); // mi ubicación siempre por encima del resto
         setMapReady(true);
       });
       mapRef.current = m;
@@ -566,6 +598,16 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
     window.addEventListener('cv-taxi', h);
     return () => window.removeEventListener('cv-taxi', h);
   }, []);
+
+  // Mi ubicación en el mapa
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    (map.getSource('user') as GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features: user ? [{type: 'Feature' as const, properties: {}, geometry: {type: 'Point' as const, coordinates: [user.lon, user.lat]}}] : []
+    });
+  }, [mapReady, user]);
 
   // Capa de paradas de taxi
   useEffect(() => {
@@ -848,6 +890,8 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
   const showSearch = query.trim().length > 0;
   const showSearchPre = showSearch;
 
+  const liveAvailable = mode === 'train' || (mode === 'emt' && rtAreas.includes(nucleo));
+
   return (
     <section aria-label={t('modes')} className="relative h-[calc(100dvh-3.5rem)] min-h-[520px] w-full overflow-hidden bg-border/40">
       <div className={`absolute inset-0 ${tab === 'nearby' ? 'max-md:invisible' : ''}`}>
@@ -951,7 +995,7 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         {alerts.length > 0 && !showSearchPre && (
           <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 shadow-sm">
             <button onClick={() => setAlertOpen(!alertOpen)} aria-expanded={alertOpen} className="flex w-full items-center gap-2 text-left font-semibold">
-              <TriangleAlert size={14} aria-hidden /> {t('alertsCount', {count: alerts.length})}
+              <TriangleAlert size={14} aria-hidden /> {t(mode === 'train' ? 'alertsCount' : 'alertsCountOperator', {count: alerts.length})}
             </button>
             {alertOpen && (
               <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
@@ -1102,19 +1146,33 @@ export default function TransportApp({regions: cfg, mapSettings = DEFAULT_MAP_SE
         </div>
       )}
 
-      {/* Paradas de taxi: botón para mostrarlas y ficha de la parada elegida */}
-      {taxiStops.length > 0 && tab === 'map' && (
-        <button
-          onClick={() => setShowTaxis((v) => !v)}
-          aria-pressed={showTaxis}
-          title={t('taxiToggle')}
-          className={`absolute bottom-[9.5rem] right-[10px] z-10 inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm md:bottom-[5.5rem] ${showTaxis ? 'border-[#f5b800] bg-[#f5b800] text-[#16202c]' : 'border-border bg-surface text-ink hover:bg-paper'}`}
-        >
-          <Car size={15} aria-hidden /> {t('taxis')}
-        </button>
+      {/* Capas del mapa: «En vivo» (trenes y autobuses en tiempo real) y paradas de taxi */}
+      {tab === 'map' && (liveAvailable || taxiStops.length > 0) && (
+        <div className={`absolute bottom-[5rem] left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 md:bottom-5 ${selected || planner || nearbyDesk ? 'md:left-[calc(50%+11.5rem)]' : ''}`}>
+          {liveAvailable && (
+            <button
+              onClick={toggleLive}
+              aria-pressed={live}
+              title={t('liveToggle')}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold shadow-md ${live ? 'border-junta bg-junta text-white' : 'border-border bg-surface text-ink hover:bg-paper'}`}
+            >
+              <Radio size={16} aria-hidden className={live ? 'animate-pulse' : ''} /> {t('live')}
+            </button>
+          )}
+          {taxiStops.length > 0 && (
+            <button
+              onClick={() => setShowTaxis((v) => !v)}
+              aria-pressed={showTaxis}
+              title={t('taxiToggle')}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold shadow-md ${showTaxis ? 'border-[#f5b800] bg-[#f5b800] text-[#16202c]' : 'border-border bg-surface text-ink hover:bg-paper'}`}
+            >
+              <Car size={16} aria-hidden /> {t('taxis')}
+            </button>
+          )}
+        </div>
       )}
       {taxiSel && showTaxis && tab === 'map' && (
-        <div role="dialog" aria-label={t('taxiStop')} className="absolute bottom-[5rem] left-3 right-3 z-20 rounded-2xl border border-border bg-surface p-3 shadow-lg md:bottom-6 md:right-auto md:w-80">
+        <div role="dialog" aria-label={t('taxiStop')} className={`absolute bottom-[8.5rem] left-3 right-3 z-20 rounded-2xl border border-border bg-surface p-3 shadow-lg md:bottom-20 md:right-auto md:w-80 ${selected || planner || nearbyDesk ? 'md:left-[23.75rem]' : ''}`}>
           <div className="flex items-start gap-2">
             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f5b800] text-sm font-extrabold text-[#16202c]" aria-hidden>T</span>
             <div className="min-w-0 flex-1">

@@ -24,14 +24,13 @@ export default async function SiteHeader({locale, active = 'transporte'}: {local
         <a href={`/${locale}/transporte`} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-junta/40">
           <svg viewBox="0 0 64 64" className="h-8 w-8" aria-hidden="true">
             <rect width="64" height="64" rx="14" fill="#00843D" />
-            <rect x="16" y="14" width="32" height="30" rx="7" fill="#fff" />
-            <rect x="21" y="19" width="22" height="11" rx="3" fill="#00843D" />
-            <circle cx="24" cy="37" r="2.6" fill="#00843D" />
-            <circle cx="40" cy="37" r="2.6" fill="#00843D" />
-            <path d="M22 52l4-8M42 52l-4-8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+            <path d="M32 9c-8.8 0-16 6.8-16 15.4C16 35.8 32 50 32 50s16-14.2 16-25.6C48 15.8 40.8 9 32 9z" fill="#fff" />
+            <circle cx="32" cy="24" r="6" fill="#00843D" />
+            <circle cx="11" cy="55" r="2.8" fill="#fff" />
+            <path d="M15 54c6-4 10 3 16-2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.1 6" />
           </svg>
           <span className="font-display text-[17px] font-semibold leading-none tracking-[-0.02em] max-[399px]:sr-only">
-            Muévete por <span className="font-bold text-junta">Andalucía</span>
+            Recorre <span className="font-bold text-junta">Andalucía</span>
           </span>
         </a>
         <div className="flex items-center gap-1.5 sm:gap-2">

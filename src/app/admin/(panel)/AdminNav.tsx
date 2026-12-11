@@ -16,6 +16,7 @@ const GROUPS: Group[] = [
     items: [
       {href: '/admin/zonas', label: 'Áreas y modos'},
       {href: '/admin/feeds', label: 'Fuentes de datos'},
+      {href: '/admin/tiempo-real', label: 'Tiempo real'},
       {href: '/admin/taxis', label: 'Paradas de taxi'},
       {href: '/admin/ajustes', label: 'Ajustes del mapa'}
     ]

@@ -11,7 +11,7 @@ export default async function LoginPage() {
     <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-6 p-6">
       <div>
         <p className="font-mono text-xs uppercase tracking-wider text-muted">Back-office</p>
-        <h1 className="font-display text-2xl font-bold">Muévete por <span className="text-junta">Andalucía</span></h1>
+        <h1 className="font-display text-2xl font-bold">Recorre <span className="text-junta">Andalucía</span></h1>
       </div>
       <LoginForm />
     </main>

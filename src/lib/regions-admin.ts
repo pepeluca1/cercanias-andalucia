@@ -113,6 +113,10 @@ const MODE_NAME: Record<string, string> = {train: 'Cercanías', metro: 'Metro', 
 
 /** Traduce un registro de auditoría a frases legibles. */
 function describe(action: string, detail: unknown): string[] {
+  if (action.startsWith('rt.')) {
+    const d = detail as {area?: string} | null;
+    return [action === 'rt.reset' ? `Tiempo real: restauradas las URLs por defecto de «${d?.area ?? '?'}»` : `Tiempo real: URLs modificadas en «${d?.area ?? '?'}»`];
+  }
   if (action.startsWith('taxi.')) {
     const d = detail as {area?: string; mode?: string; inserted?: number; removed?: number; name?: string | null} | null;
     if (action === 'taxi.import') return [`Taxis: ${d?.inserted ?? 0} paradas cargadas en «${d?.area ?? '?'}» (${d?.mode === 'add' ? 'añadidas' : `sustituyendo ${d?.removed ?? 0}`})`];

@@ -133,3 +133,16 @@ export const taxiStops = pgTable(
   },
   (t) => [uniqueIndex('taxi_stops_area_pos').on(t.area, t.lat, t.lon), index('taxi_stops_area_idx').on(t.area), check('taxi_stops_name_len', sql`${t.name} is null or char_length(${t.name}) <= 120`)]
 );
+
+/** URLs del tiempo real (GTFS-RT) de los autobuses urbanos por área, editables desde el back-office. Una URL vacía desactiva ese feed. */
+export const rtFeeds = pgTable(
+  'rt_feeds',
+  {
+    area: text('area').primaryKey(),
+    vehiclesUrl: text('vehicles_url').notNull().default(''),
+    tripsUrl: text('trips_url').notNull().default(''),
+    alertsUrl: text('alerts_url').notNull().default(''),
+    updatedAt: timestamp('updated_at', {withTimezone: true}).notNull().defaultNow()
+  },
+  (t) => [check('rt_feeds_url_len', sql`char_length(${t.vehiclesUrl}) <= 500 and char_length(${t.tripsUrl}) <= 500 and char_length(${t.alertsUrl}) <= 500`)]
+);

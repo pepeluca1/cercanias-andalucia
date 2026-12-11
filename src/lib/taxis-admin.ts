@@ -219,7 +219,7 @@ export async function fetchTaxiSource(rawUrl: string): Promise<{text: string} | 
     return {error: 'Solo se admiten URLs https de un dominio público.'};
   }
   try {
-    const res = await fetch(u, {redirect: 'error', signal: AbortSignal.timeout(20_000), headers: {Accept: 'application/json, text/csv, */*', 'User-Agent': 'MueveteAndalucia/1.0 (back-office)'}});
+    const res = await fetch(u, {redirect: 'error', signal: AbortSignal.timeout(20_000), headers: {Accept: 'application/json, text/csv, */*', 'User-Agent': 'RecorreAndalucia/1.0 (back-office)'}});
     if (!res.ok) return {error: `La URL respondió ${res.status}.`};
     const len = Number(res.headers.get('content-length') ?? 0);
     if (len > MAX_URL_BYTES) return {error: 'El fichero de la URL es demasiado grande (máximo 5 MB).'};

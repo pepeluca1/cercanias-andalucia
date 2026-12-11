@@ -30,6 +30,7 @@
     "tabMap": "Mapa",
     "tabNearby": "Cerca de ti",
     "alertsCount": "{count, plural, one {# aviso de Renfe} other {# avisos de Renfe}}",
+    "alertsCountOperator": "{count, plural, one {# aviso del servicio} other {# avisos del servicio}}",
     "modeSwitch": "Tipo de transporte",
     "modeTrain": "Cercanías",
     "modeBus": "Metropolitano",
@@ -44,6 +45,8 @@
     "taxiToggle": "Mostrar u ocultar las paradas de taxi",
     "taxiStop": "Parada de taxi",
     "taxiHow": "Cómo llegar",
+    "live": "En vivo",
+    "liveToggle": "Mostrar u ocultar los vehículos en tiempo real",
     "areaLabel": "Área de transporte",
     "favRemoveLabel": "Quitar como área favorita",
     "favRemoveTitle": "Es tu área favorita: se abre al entrar. Pulsa para quitarla",
@@ -143,7 +146,7 @@
     "updates": "Fuentes de datos y fecha de actualización",
     "updated": "actualizado el {date}",
     "processed": "Datos procesados (convertidos y simplificados por este proyecto) a partir de datos abiertos del Punto de Acceso Nacional de Transporte Multimodal del Ministerio de Transportes y Movilidad Sostenible (MITRAMS).",
-    "copyright": "© {year} Muévete por Andalucía"
+    "copyright": "© {year} Recorre Andalucía"
   },
   "Lang": {
     "label": "Idioma",

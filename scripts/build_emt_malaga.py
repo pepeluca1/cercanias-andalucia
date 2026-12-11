@@ -98,6 +98,9 @@ def main(src, out):
     (out / 'geometry.json').write_text(json.dumps(geom, separators=(',', ':')))
     ds = sorted(dates)
     meta = {'from': ds[0], 'to': ds[-1], 'stops': len(stops_out), 'lines': len(lines_out)}
+    # route_id del GTFS → clave de línea, para casar el tiempo real (GTFS-RT) con las líneas
+    live = {l['key'] for l in lines_out}
+    (out / 'routes.json').write_text(json.dumps({rid: k for rid, k in route_key.items() if k in live}, separators=(',', ':')))
     (out / 'meta.json').write_text(json.dumps(meta))
     print('OK', meta, 'servicios únicos:', len(svc_out), 'fechas:', len(dates))
 

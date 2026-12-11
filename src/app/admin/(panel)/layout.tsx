@@ -9,7 +9,7 @@ export default async function PanelLayout({children}: {children: React.ReactNode
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-muted">Back-office</p>
-          <p className="font-display text-xl font-bold">Muévete por <span className="text-junta">Andalucía</span></p>
+          <p className="font-display text-xl font-bold">Recorre <span className="text-junta">Andalucía</span></p>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <span className="hidden text-xs text-muted sm:inline">{session.user.email}</span>

@@ -30,6 +30,7 @@
     "tabMap": "Map",
     "tabNearby": "Near you",
     "alertsCount": "{count, plural, one {# Renfe alert} other {# Renfe alerts}}",
+    "alertsCountOperator": "{count, plural, one {# service alert} other {# service alerts}}",
     "modeSwitch": "Type of transport",
     "modeTrain": "Cercanías",
     "modeBus": "Metropolitan",
@@ -44,6 +45,8 @@
     "taxiToggle": "Show or hide taxi stops",
     "taxiStop": "Taxi stop",
     "taxiHow": "Directions",
+    "live": "Live",
+    "liveToggle": "Show or hide vehicles in real time",
     "areaLabel": "Transport area",
     "favRemoveLabel": "Remove as favourite area",
     "favRemoveTitle": "This is your favourite area: it opens on entry. Tap to remove it",
@@ -143,7 +146,7 @@
     "updates": "Data sources and update date",
     "updated": "updated on {date}",
     "processed": "Data processed (converted and simplified by this project) from open data of the National Multimodal Transport Access Point of the Spanish Ministry of Transport and Sustainable Mobility (MITRAMS).",
-    "copyright": "© {year} Muévete por Andalucía"
+    "copyright": "© {year} Recorre Andalucía"
   },
   "Lang": {
     "label": "Language",

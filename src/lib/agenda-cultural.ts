@@ -97,7 +97,7 @@ const BAHIA_RE = new RegExp(`(^|[\\s.,-])(${BAHIA_MUNICIPIOS.map((m) => normaliz
 /** ¿El texto del espacio («Teatro Falla - Cádiz») menciona un municipio de la Bahía? */
 const inBahia = (space: string | null) => !!space && BAHIA_RE.test(normalize(space));
 
-const UA = 'MueveteAndalucia/1.0 (agenda de planes; contacto en el sitio web)';
+const UA = 'RecorreAndalucia/1.0 (agenda de planes; contacto en el sitio web)';
 
 async function fetchPage(qs: URLSearchParams, page: number): Promise<string> {
   qs.set('page', String(page));

@@ -1,9 +1,9 @@
 export const SITE = {
-  name: 'Muévete por Andalucía',
-  shortName: 'Muévete por Andalucía',
+  name: 'Recorre Andalucía',
+  shortName: 'Recorre Andalucía',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
   description:
-    'Mapa del transporte público de Andalucía: Cercanías de Sevilla, Cádiz y Málaga con tiempo real de Renfe y autobuses de los nueve consorcios metropolitanos. Gratis y sin registro.'
+    'Recorre Andalucía: mapa del transporte público con tiempo real de Renfe y autobuses de los consorcios, agenda de eventos y cartelera de cine. Gratis y sin registro.'
 } as const;
 
 /** Estilo de OpenFreeMap (teselas vectoriales de OpenStreetMap, sin API key). */

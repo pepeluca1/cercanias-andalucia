@@ -3,7 +3,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import '../globals.css';
 
 export const metadata: Metadata = {
-  title: 'Back-office · Muévete por Andalucía',
+  title: 'Back-office · Recorre Andalucía',
   robots: {index: false, follow: false, nocache: true}
 };
 export const viewport: Viewport = {width: 'device-width', initialScale: 1};

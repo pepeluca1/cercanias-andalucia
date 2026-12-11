@@ -4,7 +4,7 @@ Uso: python3 -I scripts/build_gtfs_generic.py <gtfs_dir> <out_dir> --area sevill
 
 - Admite .txt o .csv, BOM, con calendar.txt y/o calendar_dates.txt (cualquier combinación).
 - Si no hay shapes.txt, el trazado se dibuja uniendo las paradas del viaje más largo de cada línea.
-Salida: stops.json, lines.json, geometry.json {línea: [[lon,lat]…][]}, departures.json {dates, combos, services}, meta.json
+Salida: stops.json, lines.json, geometry.json {línea: [[lon,lat]…][]}, departures.json {dates, combos, services}, routes.json {route_id: línea}, meta.json
 Las salidas se codifican como minutos*1024 + índice de combo [línea, destino] (igual que la EMT de Málaga).
 """
 import argparse, colorsys, json
@@ -172,6 +172,9 @@ def main(src, out, area, prefix, default_color):
     (out / 'geometry.json').write_text(json.dumps(geom, separators=(',', ':')))
     ds = sorted(dates)
     meta = {'from': ds[0], 'to': ds[-1], 'stops': len(stops_out), 'lines': len(lines_out)}
+    # route_id del GTFS → clave de línea, para casar el tiempo real (GTFS-RT) con las líneas
+    live = {l['key'] for l in lines_out}
+    (out / 'routes.json').write_text(json.dumps({rid: k for rid, k in route_key.items() if k in live}, separators=(',', ':')))
     (out / 'meta.json').write_text(json.dumps(meta))
     print('OK', meta, 'servicios únicos:', len(svc_out), 'fechas:', len(dates))
 
